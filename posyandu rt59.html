@@ -1,0 +1,629 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Posyandu Digital RT</title>
+<script src="https://cdn.tailwindcss.com"></script>
+<style>
+  body { -webkit-tap-highlight-color: transparent; }
+  .print-only { display: none; }
+  .badge { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+  .tbl-wrap { overflow-x: auto; }
+  @page { size: A4 landscape; margin: 12mm; }
+  @media print {
+    .no-print { display: none !important; }
+    .print-only { display: block !important; }
+    body { background: #fff !important; }
+    #app { max-width: 100% !important; padding: 0 !important; }
+    #tabRekap { display: block !important; box-shadow: none !important; border: none !important; padding: 0 !important; }
+    #tabInput { display: none !important; }
+    .tbl-wrap { overflow: visible !important; }
+    table { width: 100%; border-collapse: collapse; font-size: 10pt; }
+    th, td { border: 1px solid #000 !important; padding: 3px 5px !important; color: #000 !important; background: #fff !important; }
+    th { background: #e5e7eb !important; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+    tr { page-break-inside: avoid; }
+  }
+</style>
+</head>
+<body class="bg-slate-100 text-slate-900 min-h-screen">
+
+<!-- ============ LAYAR PIN ============ -->
+<div id="pinScreen" class="hidden min-h-screen flex items-center justify-center p-4 bg-emerald-700">
+  <div class="bg-white w-full max-w-sm rounded-3xl shadow-2xl p-6 text-center">
+    <div class="text-5xl mb-2">🩺</div>
+    <h1 class="text-2xl font-extrabold text-emerald-800">Posyandu Digital RT</h1>
+    <p class="text-slate-600 mb-4">Masukkan PIN Kader (4 digit)</p>
+    <div id="pinDots" class="flex justify-center gap-4 mb-4">
+      <span class="w-5 h-5 rounded-full border-2 border-emerald-700"></span>
+      <span class="w-5 h-5 rounded-full border-2 border-emerald-700"></span>
+      <span class="w-5 h-5 rounded-full border-2 border-emerald-700"></span>
+      <span class="w-5 h-5 rounded-full border-2 border-emerald-700"></span>
+    </div>
+    <p id="pinError" class="text-red-600 font-bold h-6"></p>
+    <div class="grid grid-cols-3 gap-3 mt-2" id="pinPad"></div>
+  </div>
+</div>
+
+<!-- ============ APLIKASI ============ -->
+<div id="app" class="hidden max-w-5xl mx-auto p-3 sm:p-6">
+
+  <header class="no-print bg-emerald-700 text-white rounded-2xl p-4 flex items-center justify-between shadow">
+    <div>
+      <h1 class="text-xl sm:text-2xl font-extrabold">🩺 Posyandu Digital RT</h1>
+      <p class="text-emerald-100 text-sm">Pencatatan penimbangan balita</p>
+    </div>
+    <button id="btnLogout" class="bg-white/20 hover:bg-white/30 rounded-xl px-4 py-2 font-bold">Keluar</button>
+  </header>
+
+  <nav class="no-print grid grid-cols-2 gap-2 mt-3">
+    <button id="tabBtnInput" class="py-4 rounded-2xl font-extrabold text-lg shadow">📝 Input Data</button>
+    <button id="tabBtnRekap" class="py-4 rounded-2xl font-extrabold text-lg shadow">📊 Rekap &amp; Cetak</button>
+  </nav>
+
+  <div id="syncBar" class="no-print mt-3 text-sm rounded-xl px-3 py-2 bg-amber-100 text-amber-900 font-semibold">Memuat data dari Google Sheets…</div>
+
+  <!-- ===== TAB INPUT ===== -->
+  <section id="tabInput" class="mt-3 bg-white rounded-2xl shadow p-4 sm:p-6">
+    <h2 class="text-xl font-extrabold mb-3">Form Penimbangan</h2>
+
+    <div class="grid grid-cols-2 gap-2 mb-4">
+      <button type="button" id="modeLama" class="py-3 rounded-xl font-bold border-2">👶 Balita Terdaftar</button>
+      <button type="button" id="modeBaru" class="py-3 rounded-xl font-bold border-2">➕ Balita Baru</button>
+    </div>
+
+    <div id="boxCari" class="mb-4">
+      <label class="block font-bold mb-1">Cari nama balita</label>
+      <input id="cari" type="text" placeholder="Ketik nama balita / orang tua…" class="w-full border-2 border-slate-300 rounded-xl p-3 text-lg">
+      <select id="pilihBalita" class="w-full border-2 border-slate-300 rounded-xl p-3 text-lg mt-2 bg-white"></select>
+    </div>
+
+    <div class="grid sm:grid-cols-2 gap-4">
+      <div>
+        <label class="block font-bold mb-1">NIK Balita</label>
+        <input id="nik" type="text" inputmode="numeric" maxlength="16" class="w-full border-2 border-slate-300 rounded-xl p-3 text-lg" placeholder="16 digit (opsional)">
+      </div>
+      <div>
+        <label class="block font-bold mb-1">Nama Balita *</label>
+        <input id="nama" type="text" class="w-full border-2 border-slate-300 rounded-xl p-3 text-lg">
+      </div>
+      <div>
+        <label class="block font-bold mb-1">Jenis Kelamin *</label>
+        <select id="jk" class="w-full border-2 border-slate-300 rounded-xl p-3 text-lg bg-white">
+          <option value="">- Pilih -</option>
+          <option value="Laki-laki">Laki-laki</option>
+          <option value="Perempuan">Perempuan</option>
+        </select>
+      </div>
+      <div>
+        <label class="block font-bold mb-1">Tanggal Lahir *</label>
+        <input id="tglLahir" type="date" class="w-full border-2 border-slate-300 rounded-xl p-3 text-lg">
+      </div>
+      <div class="sm:col-span-2">
+        <label class="block font-bold mb-1">Nama Orang Tua</label>
+        <input id="ortu" type="text" class="w-full border-2 border-slate-300 rounded-xl p-3 text-lg">
+      </div>
+    </div>
+
+    <hr class="my-5">
+
+    <div class="grid sm:grid-cols-3 gap-4">
+      <div>
+        <label class="block font-bold mb-1">Tanggal Kunjungan *</label>
+        <input id="tglKunjungan" type="date" class="w-full border-2 border-slate-300 rounded-xl p-3 text-lg">
+      </div>
+      <div>
+        <label class="block font-bold mb-1">Berat Badan (kg) *</label>
+        <input id="bb" type="number" step="0.1" min="0" inputmode="decimal" class="w-full border-2 border-slate-300 rounded-xl p-3 text-2xl font-bold" placeholder="0.0">
+      </div>
+      <div>
+        <label class="block font-bold mb-1">Tinggi/Panjang Badan (cm) *</label>
+        <input id="tb" type="number" step="0.1" min="0" inputmode="decimal" class="w-full border-2 border-slate-300 rounded-xl p-3 text-2xl font-bold" placeholder="0.0">
+      </div>
+    </div>
+    <p class="text-sm text-slate-500 mt-1">Usia &lt; 24 bulan: ukur panjang badan (berbaring). Usia ≥ 24 bulan: tinggi badan (berdiri).</p>
+
+    <!-- Hasil otomatis -->
+    <div class="mt-5 grid sm:grid-cols-3 gap-3">
+      <div class="rounded-2xl border-2 border-slate-300 p-4 text-center">
+        <div class="text-sm font-bold text-slate-600">UMUR</div>
+        <div id="outUmur" class="text-3xl font-extrabold">-</div>
+        <div id="outUmurNote" class="text-sm text-slate-500"></div>
+      </div>
+      <div id="cardBB" class="rounded-2xl border-2 border-slate-300 p-4 text-center">
+        <div class="text-sm font-bold">STATUS BB/U</div>
+        <div id="outBB" class="text-xl font-extrabold mt-1">-</div>
+      </div>
+      <div id="cardTB" class="rounded-2xl border-2 border-slate-300 p-4 text-center">
+        <div class="text-sm font-bold">STATUS TB/U (STUNTING)</div>
+        <div id="outTB" class="text-xl font-extrabold mt-1">-</div>
+      </div>
+    </div>
+
+    <button id="btnSimpan" class="w-full mt-6 py-5 rounded-2xl bg-emerald-600 hover:bg-emerald-700 text-white text-xl font-extrabold shadow disabled:opacity-50">💾 SIMPAN DATA</button>
+    <p class="text-xs text-slate-500 mt-3">Indikator ini adalah skrining awal berdasarkan standar antropometri anak (Permenkes No. 2 Tahun 2020). Hasil yang meragukan sebaiknya diukur ulang dan dikonsultasikan ke tenaga kesehatan/Puskesmas.</p>
+  </section>
+
+  <!-- ===== TAB REKAP ===== -->
+  <section id="tabRekap" class="hidden mt-3 bg-white rounded-2xl shadow p-4 sm:p-6">
+    <div class="no-print">
+      <h2 class="text-xl font-extrabold mb-3">Rekap Penimbangan</h2>
+      <div class="grid sm:grid-cols-4 gap-3">
+        <div>
+          <label class="block font-bold mb-1">Bulan</label>
+          <input id="fBulan" type="month" class="w-full border-2 border-slate-300 rounded-xl p-3">
+        </div>
+        <div>
+          <label class="block font-bold mb-1">Nama Posyandu</label>
+          <input id="inPosyandu" type="text" placeholder="mis. Posyandu Melati" class="w-full border-2 border-slate-300 rounded-xl p-3">
+        </div>
+        <div>
+          <label class="block font-bold mb-1">RT / RW / Kelurahan</label>
+          <input id="inWilayah" type="text" placeholder="mis. RT 05 / RW 02, Kel. Damai" class="w-full border-2 border-slate-300 rounded-xl p-3">
+        </div>
+        <div>
+          <label class="block font-bold mb-1">Nama Kader (TTD)</label>
+          <input id="inKader" type="text" class="w-full border-2 border-slate-300 rounded-xl p-3">
+        </div>
+      </div>
+      <div class="grid grid-cols-2 gap-3 mt-3">
+        <button id="btnRefresh" class="py-4 rounded-2xl bg-slate-200 hover:bg-slate-300 font-extrabold">🔄 Muat Ulang</button>
+        <button id="btnCetak" class="py-4 rounded-2xl bg-blue-600 hover:bg-blue-700 text-white font-extrabold">🖨️ Cetak Laporan A4</button>
+      </div>
+    </div>
+
+    <!-- Kop laporan (hanya tercetak) -->
+    <div class="print-only text-center mb-3">
+      <div class="text-lg font-bold uppercase">Laporan Hasil Penimbangan Balita</div>
+      <div id="pPosyandu" class="text-base font-bold"></div>
+      <div id="pWilayah" class="text-sm"></div>
+      <div id="pPeriode" class="text-sm"></div>
+      <hr class="border-black mt-2">
+    </div>
+
+    <div id="ringkasan" class="mt-4 grid grid-cols-2 sm:grid-cols-4 gap-2 text-center"></div>
+
+    <div class="tbl-wrap mt-4">
+      <table class="min-w-full text-sm border-collapse">
+        <thead>
+          <tr class="bg-emerald-700 text-white">
+            <th class="p-2 border">No</th><th class="p-2 border">Tanggal</th><th class="p-2 border text-left">Nama Balita</th>
+            <th class="p-2 border">L/P</th><th class="p-2 border">Tgl Lahir</th><th class="p-2 border text-left">Orang Tua</th>
+            <th class="p-2 border">Umur (bln)</th><th class="p-2 border">BB (kg)</th><th class="p-2 border">TB (cm)</th>
+            <th class="p-2 border">Status BB/U</th><th class="p-2 border">Status TB/U</th>
+          </tr>
+        </thead>
+        <tbody id="rekapBody"></tbody>
+      </table>
+    </div>
+
+    <div class="print-only mt-10">
+      <div style="display:flex; justify-content:space-between;">
+        <div style="width:40%; text-align:center;">Mengetahui,<br>Ketua RT<br><br><br><br>( ........................... )</div>
+        <div style="width:40%; text-align:center;"><span id="pTanggalCetak"></span><br>Kader Posyandu<br><br><br><br><span id="pKader">( ........................... )</span></div>
+      </div>
+    </div>
+  </section>
+</div>
+
+<!-- Toast -->
+<div id="toast" class="fixed bottom-4 left-1/2 -translate-x-1/2 hidden px-5 py-3 rounded-2xl text-white font-bold shadow-xl z-50 max-w-[90%] text-center"></div>
+
+<script>
+const SCRIPT_URL = "TEMPEL_URL_WEB_APP_DISINI";
+const PIN_KADER = "1234";
+
+/* ============================================================
+   TABEL REFERENSI ANTROPOMETRI (Standar Antropometri Anak,
+   Permenkes No. 2 Tahun 2020 / WHO Child Growth Standards)
+   Titik acuan pada bulan: BULAN_REF. Nilai antar bulan dihitung
+   dengan interpolasi linear.
+   BB  : [-3SD, -2SD, +1SD]  (BB/U, kg)
+   TB  : [-3SD, -2SD, +3SD]  (PB/U 0-23 bln, TB/U 24-60 bln, cm)
+   ============================================================ */
+const BULAN_REF = [0,1,2,3,6,9,12,15,18,21,24,30,36,42,48,54,60];
+const REF = {
+  "Laki-laki": {
+    bb: [[2.1,2.5,3.9],[2.9,3.4,5.1],[3.8,4.3,6.3],[4.4,5.0,7.2],[5.7,6.4,8.8],[6.4,7.1,9.9],[6.9,7.7,10.8],
+         [7.3,8.3,11.5],[7.7,8.8,12.2],[8.2,9.2,12.9],[8.6,9.7,13.6],[9.4,10.5,15.0],[10.0,11.3,16.2],
+         [10.6,12.0,17.4],[11.2,12.7,18.6],[11.8,13.4,19.8],[12.4,14.1,21.0]],
+    tb: [[44.2,46.1,55.6],[48.9,50.8,60.6],[52.4,54.4,64.4],[55.3,57.3,67.6],[61.2,63.3,74.0],[65.2,67.5,78.7],
+         [68.6,71.0,82.9],[71.6,74.1,86.7],[74.2,76.9,90.4],[76.5,79.4,93.8],[78.7,81.7,97.1],[81.4,84.9,102.1],
+         [85.0,88.7,107.2],[87.9,91.8,111.6],[90.7,94.9,115.9],[93.4,97.8,119.9],[96.1,100.7,123.9]]
+  },
+  "Perempuan": {
+    bb: [[2.0,2.4,3.7],[2.7,3.2,4.8],[3.4,3.9,5.8],[4.0,4.5,6.6],[5.1,5.7,8.2],[5.6,6.5,9.3],[6.0,7.0,10.1],
+         [6.5,7.5,10.9],[6.9,8.0,11.6],[7.3,8.4,12.4],[7.7,8.9,13.1],[8.5,9.7,14.5],[9.6,10.8,15.8],
+         [10.2,11.6,17.1],[10.7,12.3,18.3],[11.2,12.9,19.7],[11.7,13.5,21.0]],
+    tb: [[43.6,45.4,54.7],[47.8,49.8,59.5],[51.0,53.0,63.2],[53.5,55.6,66.1],[58.9,61.2,72.5],[62.9,65.3,77.4],
+         [66.3,68.9,81.7],[69.2,72.0,85.7],[72.0,74.9,89.4],[74.5,77.5,93.0],[76.0,80.0,96.6],[79.8,83.4,101.7],
+         [83.6,87.4,106.5],[86.7,90.7,111.2],[89.8,94.1,115.5],[92.8,97.2,119.6],[95.2,99.9,123.7]]
+  }
+};
+
+function ambilBatas(jk, jenis, umur) {
+  const rows = REF[jk][jenis];
+  const u = Math.max(0, Math.min(60, umur));
+  for (let i = 0; i < BULAN_REF.length - 1; i++) {
+    const a = BULAN_REF[i], b = BULAN_REF[i + 1];
+    if (u >= a && u <= b) {
+      const t = (u - a) / (b - a);
+      return rows[i].map((v, k) => v + (rows[i + 1][k] - v) * t);
+    }
+  }
+  return rows[rows.length - 1];
+}
+
+function statusBBU(jk, umur, bb) {
+  const [m3, m2, p1] = ambilBatas(jk, 'bb', umur);
+  if (bb < m3) return { t: 'Berat Badan Sangat Kurang', c: 'merah' };
+  if (bb < m2) return { t: 'Berat Badan Kurang', c: 'kuning' };
+  if (bb <= p1) return { t: 'Berat Badan Normal', c: 'hijau' };
+  return { t: 'Risiko Berat Badan Lebih', c: 'kuning' };
+}
+
+function statusTBU(jk, umur, tb) {
+  const [m3, m2, p3] = ambilBatas(jk, 'tb', umur);
+  if (tb < m3) return { t: 'Sangat Pendek', c: 'merah' };
+  if (tb < m2) return { t: 'Pendek', c: 'kuning' };
+  if (tb <= p3) return { t: 'Normal', c: 'hijau' };
+  return { t: 'Tinggi', c: 'kuning' };
+}
+
+/* ============================================================
+   UTILITAS
+   ============================================================ */
+const $ = (id) => document.getElementById(id);
+const WARNA = {
+  hijau:  { card: 'bg-green-100 border-green-600 text-green-900',  badge: 'bg-green-200 text-green-900' },
+  kuning: { card: 'bg-yellow-100 border-yellow-500 text-yellow-900', badge: 'bg-yellow-200 text-yellow-900' },
+  merah:  { card: 'bg-red-100 border-red-600 text-red-900',       badge: 'bg-red-200 text-red-900' }
+};
+const WARNA_STATUS = {
+  'Berat Badan Sangat Kurang': 'merah', 'Berat Badan Kurang': 'kuning', 'Berat Badan Normal': 'hijau',
+  'Risiko Berat Badan Lebih': 'kuning', 'Sangat Pendek': 'merah', 'Pendek': 'kuning', 'Normal': 'hijau', 'Tinggi': 'kuning'
+};
+
+let state = { balita: [], penimbangan: [], mode: 'lama', loaded: false };
+
+function esc(s) {
+  return String(s == null ? '' : s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+}
+function todayStr() {
+  const d = new Date();
+  return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
+}
+function toast(msg, ok = true) {
+  const t = $('toast');
+  t.textContent = msg;
+  t.className = 'fixed bottom-4 left-1/2 -translate-x-1/2 px-5 py-3 rounded-2xl text-white font-bold shadow-xl z-50 max-w-[90%] text-center ' + (ok ? 'bg-emerald-700' : 'bg-red-700');
+  clearTimeout(toast._t);
+  toast._t = setTimeout(() => t.classList.add('hidden'), 3500);
+}
+function fmtTgl(s) {
+  if (!s) return '';
+  const p = String(s).split('-');
+  return p.length === 3 ? p[2] + '/' + p[1] + '/' + p[0] : s;
+}
+function setSync(msg, tipe) {
+  const el = $('syncBar');
+  const cls = { ok: 'bg-emerald-100 text-emerald-900', warn: 'bg-amber-100 text-amber-900', err: 'bg-red-100 text-red-900' };
+  el.className = 'no-print mt-3 text-sm rounded-xl px-3 py-2 font-semibold ' + cls[tipe];
+  el.textContent = msg;
+}
+
+/* ============================================================
+   PIN
+   ============================================================ */
+let pinBuf = '';
+function buildPinPad() {
+  const keys = ['1','2','3','4','5','6','7','8','9','C','0','⌫'];
+  $('pinPad').innerHTML = keys.map(k =>
+    `<button type="button" data-k="${k}" class="py-5 rounded-2xl text-2xl font-extrabold ${k==='C'||k==='⌫' ? 'bg-slate-200' : 'bg-emerald-100 hover:bg-emerald-200'} active:scale-95">${k}</button>`
+  ).join('');
+  $('pinPad').addEventListener('click', (e) => {
+    const b = e.target.closest('button'); if (!b) return;
+    const k = b.dataset.k;
+    $('pinError').textContent = '';
+    if (k === 'C') pinBuf = '';
+    else if (k === '⌫') pinBuf = pinBuf.slice(0, -1);
+    else if (pinBuf.length < 4) pinBuf += k;
+    renderDots();
+    if (pinBuf.length === 4) {
+      if (pinBuf === PIN_KADER) {
+        try { sessionStorage.setItem('posyandu_login', '1'); } catch (x) {}
+        pinBuf = ''; renderDots(); masuk();
+      } else {
+        $('pinError').textContent = 'PIN salah, coba lagi';
+        pinBuf = ''; setTimeout(renderDots, 250);
+      }
+    }
+  });
+}
+function renderDots() {
+  [...$('pinDots').children].forEach((d, i) => {
+    d.className = 'w-5 h-5 rounded-full border-2 border-emerald-700 ' + (i < pinBuf.length ? 'bg-emerald-700' : '');
+  });
+}
+function sudahLogin() {
+  try { return sessionStorage.getItem('posyandu_login') === '1'; } catch (x) { return false; }
+}
+function masuk() {
+  $('pinScreen').classList.add('hidden');
+  $('app').classList.remove('hidden');
+  if (!state.loaded) { state.loaded = true; muatData(); }
+}
+function keluar() {
+  try { sessionStorage.removeItem('posyandu_login'); } catch (x) {}
+  $('app').classList.add('hidden');
+  $('pinScreen').classList.remove('hidden');
+  $('pinScreen').classList.add('flex');
+}
+
+/* ============================================================
+   TAB
+   ============================================================ */
+function setTab(t) {
+  const aktif = 'bg-emerald-600 text-white', pasif = 'bg-white text-emerald-800 border-2 border-emerald-600';
+  $('tabInput').classList.toggle('hidden', t !== 'input');
+  $('tabRekap').classList.toggle('hidden', t !== 'rekap');
+  $('tabBtnInput').className = 'py-4 rounded-2xl font-extrabold text-lg shadow ' + (t === 'input' ? aktif : pasif);
+  $('tabBtnRekap').className = 'py-4 rounded-2xl font-extrabold text-lg shadow ' + (t === 'rekap' ? aktif : pasif);
+  if (t === 'rekap') renderRekap();
+}
+
+/* ============================================================
+   DATA GOOGLE SHEETS
+   ============================================================ */
+async function muatData() {
+  setSync('Memuat data dari Google Sheets…', 'warn');
+  if (!SCRIPT_URL || SCRIPT_URL.indexOf('TEMPEL_URL') === 0) {
+    setSync('⚠️ SCRIPT_URL belum diisi. Edit baris paling atas <script> di index.html.', 'err');
+    return;
+  }
+  try {
+    const res = await fetch(SCRIPT_URL, { method: 'GET' });
+    const j = await res.json();
+    if (j.status !== 'ok') throw new Error(j.message || 'Respons tidak valid');
+    state.balita = j.balita || [];
+    state.penimbangan = j.penimbangan || [];
+    setSync('✅ Terhubung. ' + state.balita.length + ' balita terdaftar, ' + state.penimbangan.length + ' data penimbangan.', 'ok');
+    isiPilihan();
+    renderRekap();
+  } catch (err) {
+    setSync('❌ Gagal memuat data: ' + err.message + '. Periksa koneksi & URL Web App.', 'err');
+  }
+}
+
+function isiPilihan() {
+  const q = $('cari').value.trim().toLowerCase();
+  const list = state.balita
+    .filter(b => !q || b.nama.toLowerCase().includes(q) || (b.ortu || '').toLowerCase().includes(q))
+    .sort((a, b) => a.nama.localeCompare(b.nama));
+  $('pilihBalita').innerHTML = '<option value="">- Pilih balita (' + list.length + ') -</option>' +
+    list.map(b => `<option value="${esc(b.id)}">${esc(b.nama)} — ${esc(b.ortu || 'ortu ?')}</option>`).join('');
+}
+
+/* ============================================================
+   MODE & FORM
+   ============================================================ */
+function setMode(m) {
+  state.mode = m;
+  const on = 'bg-emerald-600 text-white border-emerald-600', off = 'bg-white text-emerald-800 border-emerald-600';
+  $('modeLama').className = 'py-3 rounded-xl font-bold border-2 ' + (m === 'lama' ? on : off);
+  $('modeBaru').className = 'py-3 rounded-xl font-bold border-2 ' + (m === 'baru' ? on : off);
+  $('boxCari').classList.toggle('hidden', m !== 'lama');
+  const lock = (m === 'lama');
+  ['nik', 'nama', 'jk', 'tglLahir', 'ortu'].forEach(id => {
+    $(id).disabled = lock;
+    $(id).classList.toggle('bg-slate-100', lock);
+  });
+  kosongkanBiodata();
+  hitung();
+}
+function kosongkanBiodata() {
+  ['nik', 'nama', 'jk', 'tglLahir', 'ortu'].forEach(id => $(id).value = '');
+  $('cari').value = ''; isiPilihan();
+}
+function pilihBalita() {
+  const b = state.balita.find(x => x.id === $('pilihBalita').value);
+  if (!b) { ['nik', 'nama', 'jk', 'tglLahir', 'ortu'].forEach(id => $(id).value = ''); hitung(); return; }
+  $('nik').value = b.nik; $('nama').value = b.nama; $('jk').value = b.jk;
+  $('tglLahir').value = b.tglLahir; $('ortu').value = b.ortu;
+  hitung();
+}
+
+/* ============================================================
+   KALKULATOR UMUR & STATUS GIZI
+   ============================================================ */
+function hitungUmurBulan(lahirStr, kunjStr) {
+  if (!lahirStr || !kunjStr) return null;
+  const [y1, m1, d1] = lahirStr.split('-').map(Number);
+  const [y2, m2, d2] = kunjStr.split('-').map(Number);
+  let bln = (y2 - y1) * 12 + (m2 - m1);
+  if (d2 < d1) bln--;
+  return bln;
+}
+
+function setCard(cardId, outId, st) {
+  const card = $(cardId), out = $(outId);
+  if (!st) {
+    card.className = 'rounded-2xl border-2 border-slate-300 p-4 text-center';
+    out.textContent = '-';
+    return;
+  }
+  card.className = 'rounded-2xl border-4 p-4 text-center ' + WARNA[st.c].card;
+  const ikon = st.c === 'hijau' ? '🟢 ' : st.c === 'kuning' ? '🟡 ' : '🔴 ';
+  out.textContent = ikon + st.t;
+}
+
+function hitung() {
+  const umur = hitungUmurBulan($('tglLahir').value, $('tglKunjungan').value);
+  const jk = $('jk').value;
+  const bb = parseFloat($('bb').value), tb = parseFloat($('tb').value);
+
+  if (umur === null) { $('outUmur').textContent = '-'; $('outUmurNote').textContent = ''; }
+  else if (umur < 0) { $('outUmur').textContent = '⚠️'; $('outUmurNote').textContent = 'Tanggal lahir setelah kunjungan'; }
+  else if (umur > 60) { $('outUmur').textContent = umur + ' bln'; $('outUmurNote').textContent = '⚠️ Di luar rentang 0–60 bulan'; }
+  else {
+    $('outUmur').textContent = umur + ' bln';
+    const th = Math.floor(umur / 12), sb = umur % 12;
+    $('outUmurNote').textContent = th > 0 ? `(${th} th ${sb} bln)` : '';
+  }
+
+  const valid = umur !== null && umur >= 0 && umur <= 60 && jk;
+  setCard('cardBB', 'outBB', valid && bb > 0 ? statusBBU(jk, umur, bb) : null);
+  setCard('cardTB', 'outTB', valid && tb > 0 ? statusTBU(jk, umur, tb) : null);
+}
+
+/* ============================================================
+   SIMPAN
+   ============================================================ */
+async function simpan() {
+  const nama = $('nama').value.trim(), jk = $('jk').value, tglLahir = $('tglLahir').value;
+  const tglK = $('tglKunjungan').value;
+  const bb = parseFloat($('bb').value), tb = parseFloat($('tb').value);
+  const umur = hitungUmurBulan(tglLahir, tglK);
+  const nik = $('nik').value.trim();
+
+  if (!nama || !jk || !tglLahir || !tglK) return toast('Lengkapi nama, jenis kelamin, tanggal lahir & kunjungan', false);
+  if (nik && !/^\d{16}$/.test(nik)) return toast('NIK harus 16 digit angka (atau kosongkan)', false);
+  if (umur === null || umur < 0 || umur > 60) return toast('Umur harus 0–60 bulan', false);
+  if (!(bb > 0 && bb < 40)) return toast('Berat badan tidak valid', false);
+  if (!(tb > 20 && tb < 140)) return toast('Tinggi badan tidak valid', false);
+  if (!SCRIPT_URL || SCRIPT_URL.indexOf('TEMPEL_URL') === 0) return toast('SCRIPT_URL belum diisi', false);
+
+  const sBB = statusBBU(jk, umur, bb), sTB = statusTBU(jk, umur, tb);
+  const data = {
+    action: 'simpan',
+    statusBalita: state.mode === 'baru' ? 'Baru' : 'Terdaftar',
+    tanggalKunjungan: tglK, nik: nik, nama: nama, jk: jk, tglLahir: tglLahir,
+    ortu: $('ortu').value.trim(), umurBulan: umur, bb: bb, tb: tb,
+    statusBB: sBB.t, statusTB: sTB.t
+  };
+
+  const btn = $('btnSimpan');
+  btn.disabled = true; btn.textContent = '⏳ Menyimpan…';
+  try {
+    const res = await fetch(SCRIPT_URL, {
+      method: 'POST',
+      headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+      body: JSON.stringify(data)
+    });
+    const j = await res.json();
+    if (j.status !== 'ok') throw new Error(j.message || 'Gagal menyimpan');
+
+    state.penimbangan.push({
+      tanggal: tglK, nik: nik, nama: nama, jk: jk, tglLahir: tglLahir, ortu: data.ortu,
+      umur: String(umur), bb: String(bb), tb: String(tb), statusBB: sBB.t, statusTB: sTB.t,
+      statusBalita: data.statusBalita
+    });
+    if (j.masterDitambah) {
+      state.balita.push({ id: 'tmp' + Date.now(), nik: nik, nama: nama, jk: jk, tglLahir: tglLahir, ortu: data.ortu });
+    }
+    toast('✅ Data ' + nama + ' tersimpan' + (j.masterDitambah ? ' & didaftarkan ke Master' : ''));
+    $('bb').value = ''; $('tb').value = '';
+    kosongkanBiodata(); hitung();
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+    setSync('✅ Tersimpan. ' + state.balita.length + ' balita terdaftar, ' + state.penimbangan.length + ' data penimbangan.', 'ok');
+  } catch (err) {
+    toast('Gagal: ' + err.message, false);
+  } finally {
+    btn.disabled = false; btn.textContent = '💾 SIMPAN DATA';
+  }
+}
+
+/* ============================================================
+   REKAP & CETAK
+   ============================================================ */
+const NAMA_BULAN = ['Januari','Februari','Maret','April','Mei','Juni','Juli','Agustus','September','Oktober','November','Desember'];
+
+function dataTerfilter() {
+  const b = $('fBulan').value; // yyyy-mm
+  return state.penimbangan
+    .filter(r => !b || (r.tanggal || '').startsWith(b))
+    .sort((x, y) => (x.tanggal || '').localeCompare(y.tanggal || '') || x.nama.localeCompare(y.nama));
+}
+
+function badge(txt) {
+  const w = WARNA[WARNA_STATUS[txt] || 'hijau'];
+  return `<span class="badge inline-block px-2 py-1 rounded-lg font-bold ${w.badge}">${esc(txt)}</span>`;
+}
+
+function renderRekap() {
+  const rows = dataTerfilter();
+  const body = $('rekapBody');
+  if (!rows.length) {
+    body.innerHTML = '<tr><td colspan="11" class="p-6 text-center text-slate-500 border">Belum ada data untuk periode ini.</td></tr>';
+  } else {
+    body.innerHTML = rows.map((r, i) => `
+      <tr class="${i % 2 ? 'bg-slate-50' : ''}">
+        <td class="p-2 border text-center">${i + 1}</td>
+        <td class="p-2 border text-center whitespace-nowrap">${fmtTgl(r.tanggal)}</td>
+        <td class="p-2 border font-semibold">${esc(r.nama)}</td>
+        <td class="p-2 border text-center">${r.jk === 'Laki-laki' ? 'L' : r.jk === 'Perempuan' ? 'P' : ''}</td>
+        <td class="p-2 border text-center whitespace-nowrap">${fmtTgl(r.tglLahir)}</td>
+        <td class="p-2 border">${esc(r.ortu)}</td>
+        <td class="p-2 border text-center">${esc(r.umur)}</td>
+        <td class="p-2 border text-center">${esc(r.bb)}</td>
+        <td class="p-2 border text-center">${esc(r.tb)}</td>
+        <td class="p-2 border text-center">${badge(r.statusBB)}</td>
+        <td class="p-2 border text-center">${badge(r.statusTB)}</td>
+      </tr>`).join('');
+  }
+  // Ringkasan
+  const bbMasalah = rows.filter(r => /Kurang|Lebih/.test(r.statusBB)).length;
+  const stunting = rows.filter(r => /Pendek/.test(r.statusTB)).length;
+  const unik = new Set(rows.map(r => r.nik || (r.nama + r.tglLahir))).size;
+  $('ringkasan').innerHTML = [
+    ['Total Penimbangan', rows.length], ['Balita Unik', unik], ['BB Bermasalah', bbMasalah], ['Pendek/Sangat Pendek', stunting]
+  ].map(([l, v]) => `<div class="rounded-xl border-2 border-slate-200 p-2"><div class="text-xs font-bold text-slate-600">${l}</div><div class="text-2xl font-extrabold">${v}</div></div>`).join('');
+}
+
+function cetak() {
+  const b = $('fBulan').value;
+  let periode = 'Seluruh Periode';
+  if (b) { const [y, m] = b.split('-'); periode = 'Periode: ' + NAMA_BULAN[Number(m) - 1] + ' ' + y; }
+  $('pPosyandu').textContent = $('inPosyandu').value.trim() || 'Posyandu ................';
+  $('pWilayah').textContent = $('inWilayah').value.trim() || 'RT ... / RW ...';
+  $('pPeriode').textContent = periode;
+  const k = $('inKader').value.trim();
+  $('pKader').textContent = k ? '( ' + k + ' )' : '( ........................... )';
+  const d = new Date();
+  $('pTanggalCetak').textContent = 'Dicetak: ' + d.getDate() + ' ' + NAMA_BULAN[d.getMonth()] + ' ' + d.getFullYear();
+  renderRekap();
+  window.print();
+}
+
+/* ============================================================
+   INIT
+   ============================================================ */
+document.addEventListener('DOMContentLoaded', () => {
+  buildPinPad(); renderDots();
+  $('tglKunjungan').value = todayStr();
+  $('fBulan').value = todayStr().slice(0, 7);
+
+  $('btnLogout').addEventListener('click', keluar);
+  $('tabBtnInput').addEventListener('click', () => setTab('input'));
+  $('tabBtnRekap').addEventListener('click', () => setTab('rekap'));
+  $('modeLama').addEventListener('click', () => setMode('lama'));
+  $('modeBaru').addEventListener('click', () => setMode('baru'));
+  $('cari').addEventListener('input', isiPilihan);
+  $('pilihBalita').addEventListener('change', pilihBalita);
+  ['tglLahir', 'tglKunjungan', 'jk', 'bb', 'tb'].forEach(id => {
+    $(id).addEventListener('input', hitung);
+    $(id).addEventListener('change', hitung);
+  });
+  $('btnSimpan').addEventListener('click', simpan);
+  $('fBulan').addEventListener('change', renderRekap);
+  $('btnRefresh').addEventListener('click', muatData);
+  $('btnCetak').addEventListener('click', cetak);
+
+  setTab('input'); setMode('lama');
+
+  if (sudahLogin()) masuk();
+  else { $('pinScreen').classList.remove('hidden'); $('pinScreen').classList.add('flex'); }
+});
+</script>
+</body>
+</html>
