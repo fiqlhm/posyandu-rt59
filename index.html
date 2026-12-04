@@ -2,216 +2,473 @@
 <html lang="id">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Posyandu Digital RT</title>
-<script src="https://cdn.tailwindcss.com"></script>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+<script src="https://unpkg.com/lucide@latest"></script>
 <style>
-  body { -webkit-tap-highlight-color: transparent; }
-  .print-only { display: none; }
-  .badge { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
-  .tbl-wrap { overflow-x: auto; }
-  @page { size: A4 landscape; margin: 12mm; }
-  @media print {
-    .no-print { display: none !important; }
-    .print-only { display: block !important; }
-    body { background: #fff !important; }
-    #app { max-width: 100% !important; padding: 0 !important; }
-    #tabRekap { display: block !important; box-shadow: none !important; border: none !important; padding: 0 !important; }
-    #tabInput { display: none !important; }
-    .tbl-wrap { overflow: visible !important; }
-    table { width: 100%; border-collapse: collapse; font-size: 10pt; }
-    th, td { border: 1px solid #000 !important; padding: 3px 5px !important; color: #000 !important; background: #fff !important; }
-    th { background: #e5e7eb !important; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
-    tr { page-break-inside: avoid; }
-  }
+:root{
+  --bg:#F8FAFC; --surface:#FFFFFF; --line:#E2E8F0; --line-2:#CBD5E1;
+  --ink:#0F172A; --ink-2:#334155; --muted:#64748B;
+  --primary:#0F766E; --primary-h:#115E59; --soft:#F0FDFA;
+  --shadow:0 1px 2px rgba(15,23,42,.04);
+  --ok-bg:#F0FDF4; --ok-bd:#BBF7D0; --ok-tx:#14532D; --ok-ac:#15803D;
+  --warn-bg:#FFFBEB; --warn-bd:#FDE68A; --warn-tx:#78350F; --warn-ac:#B45309;
+  --bad-bg:#FEF2F2; --bad-bd:#FECACA; --bad-tx:#7F1D1D; --bad-ac:#B91C1C;
+  --sans:'Plus Jakarta Sans',system-ui,-apple-system,'Segoe UI',Roboto,sans-serif;
+  --mono:'JetBrains Mono',ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;
+}
+*{box-sizing:border-box;margin:0}
+html{-webkit-text-size-adjust:100%}
+body{font-family:var(--sans);background:var(--bg);color:var(--ink);font-size:15px;line-height:1.5;min-height:100vh;-webkit-tap-highlight-color:transparent}
+button,input,select{font:inherit;color:inherit}
+button{cursor:pointer;background:none;border:0}
+svg.lucide,[data-lucide]{width:18px;height:18px;flex:none}
+.hide{display:none!important}
+.print-only{display:none}
+.mono,.num,table td.n,input.mono{font-family:var(--mono);font-variant-numeric:tabular-nums}
+:focus-visible{outline:2px solid var(--primary);outline-offset:2px}
+
+/* ---------- Layar PIN ---------- */
+#pinScreen{min-height:100vh;align-items:center;justify-content:center;padding:20px}
+.pin-card{width:100%;max-width:360px;background:var(--surface);border:1px solid var(--line);border-radius:12px;box-shadow:var(--shadow);padding:32px 24px 24px;text-align:center}
+.mark{width:40px;height:40px;border-radius:10px;background:var(--primary);color:#fff;display:grid;place-items:center;margin:0 auto 16px}
+.pin-card h1{font-size:20px;font-weight:700;letter-spacing:-.01em}
+.pin-card p.sub{color:var(--muted);font-size:14px;margin-top:4px}
+#pinBoxes{display:flex;justify-content:center;gap:10px;margin:28px 0 8px}
+.pin-box{width:54px;height:64px;text-align:center;border:1px solid var(--line-2);border-radius:10px;background:#fff;font-family:var(--mono);font-size:26px;font-weight:600;color:var(--ink);transition:border-color .15s,box-shadow .15s,background .15s}
+.pin-box:focus{outline:0;border-color:var(--primary);box-shadow:0 0 0 3px rgba(15,118,110,.15)}
+.pin-box.fill{background:var(--soft);border-color:var(--primary)}
+#pinBoxes.shake{animation:shake .38s cubic-bezier(.36,.07,.19,.97)}
+#pinBoxes.shake .pin-box{border-color:var(--bad-ac);background:var(--bad-bg)}
+@keyframes shake{10%,90%{transform:translateX(-2px)}20%,80%{transform:translateX(4px)}30%,50%,70%{transform:translateX(-6px)}40%,60%{transform:translateX(6px)}}
+#pinError{min-height:22px;font-size:13px;font-weight:600;color:var(--bad-ac)}
+.pin-foot{margin-top:20px;padding-top:16px;border-top:1px solid var(--line);font-size:12px;color:var(--muted)}
+
+/* ---------- Header ---------- */
+.topbar{position:sticky;top:0;z-index:30;background:rgba(255,255,255,.94);backdrop-filter:blur(8px);border-bottom:1px solid var(--line);padding-top:env(safe-area-inset-top,0)}
+.topbar-in{max-width:960px;margin:0 auto;padding:10px 16px;display:flex;align-items:center;gap:12px}
+.brand{display:flex;align-items:center;gap:10px;min-width:0;flex:1}
+.brand .mark{margin:0;width:34px;height:34px;border-radius:8px}
+.brand b{display:block;font-size:15px;font-weight:700;line-height:1.2;letter-spacing:-.01em}
+.brand span{display:block;font-size:12px;color:var(--muted);line-height:1.2}
+.pill{display:inline-flex;align-items:center;gap:7px;height:32px;padding:0 11px;border:1px solid var(--line);border-radius:999px;background:var(--surface);font-size:12px;font-weight:600;color:var(--ink-2);white-space:nowrap}
+.dot{width:8px;height:8px;border-radius:50%;background:#16A34A;flex:none}
+.pill.warn .dot{background:#D97706;animation:pulse 1.2s ease-in-out infinite}
+.pill.err .dot{background:var(--bad-ac)}
+@keyframes pulse{0%,100%{box-shadow:0 0 0 0 rgba(217,119,6,.45)}50%{box-shadow:0 0 0 5px rgba(217,119,6,0)}}
+.btn-lock{display:inline-flex;align-items:center;gap:6px;height:32px;padding:0 12px;border:1px solid var(--line);border-radius:8px;background:var(--surface);font-size:13px;font-weight:600;color:var(--ink-2)}
+.btn-lock:hover{background:var(--bg);border-color:var(--line-2)}
+.btn-lock svg{width:15px;height:15px}
+
+#app{max-width:960px;margin:0 auto;padding:0 16px 40px}
+.tabs{display:flex;gap:4px;border-bottom:1px solid var(--line);margin-top:4px}
+.tab{display:inline-flex;align-items:center;gap:8px;padding:14px 14px 12px;font-weight:600;font-size:14px;color:var(--muted);border-bottom:2px solid transparent;margin-bottom:-1px}
+.tab:hover{color:var(--ink)}
+.tab[aria-selected=true]{color:var(--primary);border-bottom-color:var(--primary)}
+#syncBar{display:flex;align-items:center;gap:8px;font-size:12px;color:var(--muted);padding:10px 2px 0}
+#syncBar.err{color:var(--bad-ac)}
+
+/* ---------- Panel & form ---------- */
+.panel{margin-top:14px;background:var(--surface);border:1px solid var(--line);border-radius:12px;box-shadow:var(--shadow)}
+.sec{padding:20px}
+.sec+.sec{border-top:1px solid var(--line)}
+.sec-h{display:flex;align-items:center;gap:8px;margin-bottom:16px}
+.sec-h svg{color:var(--primary)}
+.sec-h h2{font-size:15px;font-weight:700;letter-spacing:-.01em}
+.sec-h small{margin-left:auto;font-size:12px;color:var(--muted)}
+.grid{display:grid;gap:14px}
+.g2{grid-template-columns:1fr 1fr}
+.g3{grid-template-columns:1.2fr 1fr 1fr}
+.span2{grid-column:span 2}
+label.l{display:block;font-size:13px;font-weight:600;color:var(--ink-2);margin-bottom:6px}
+label.l i{color:var(--bad-ac);font-style:normal;margin-left:2px}
+.in{width:100%;height:46px;padding:0 12px;border:1px solid var(--line-2);border-radius:8px;background:#fff;font-size:15px;transition:border-color .15s,box-shadow .15s}
+.in::placeholder{color:#94A3B8}
+.in:focus{outline:0;border-color:var(--primary);box-shadow:0 0 0 3px rgba(15,118,110,.15)}
+.in:disabled{background:#F1F5F9;color:var(--ink-2);border-color:var(--line)}
+select.in{appearance:none;background:#fff url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 24 24' fill='none' stroke='%2364748B' stroke-width='1.75' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E") no-repeat right 12px center;padding-right:36px}
+select.in:disabled{background-color:#F1F5F9}
+.search{position:relative}
+.search svg{position:absolute;left:12px;top:14px;color:var(--muted);width:17px;height:17px}
+.search .in{padding-left:38px}
+.unit{position:relative}
+.unit .in{height:56px;padding-right:48px;font-family:var(--mono);font-variant-numeric:tabular-nums;font-size:24px;font-weight:600}
+.unit em{position:absolute;right:14px;top:50%;transform:translateY(-50%);font-style:normal;font-family:var(--mono);font-size:14px;color:var(--muted);pointer-events:none}
+.hint{display:flex;gap:8px;margin-top:12px;font-size:12.5px;color:var(--muted)}
+.hint svg{width:15px;height:15px;margin-top:2px}
+
+/* Segmented control */
+.seg{position:relative;display:grid;grid-template-columns:1fr 1fr;padding:4px;background:#F1F5F9;border:1px solid var(--line);border-radius:10px;margin-bottom:18px}
+.seg .thumb{position:absolute;top:4px;bottom:4px;left:4px;width:calc(50% - 4px);background:#fff;border:1px solid var(--line);border-radius:7px;box-shadow:var(--shadow);transition:transform .22s cubic-bezier(.4,0,.2,1)}
+.seg[data-mode=baru] .thumb{transform:translateX(100%)}
+.seg button{position:relative;z-index:1;display:flex;align-items:center;justify-content:center;gap:8px;height:40px;font-size:14px;font-weight:600;color:var(--muted);transition:color .2s}
+.seg button[aria-pressed=true]{color:var(--primary)}
+
+/* Upload foto */
+.drop{position:relative;display:flex;align-items:center;gap:14px;padding:16px;border:1.5px dashed var(--line-2);border-radius:10px;background:var(--bg);cursor:pointer;transition:border-color .15s,background .15s}
+.drop:hover,.drop:focus-within{border-color:var(--primary);background:var(--soft)}
+.drop input{position:absolute;inset:0;opacity:0;cursor:pointer;width:100%}
+.drop .ic{width:44px;height:44px;border-radius:10px;background:#fff;border:1px solid var(--line);display:grid;place-items:center;color:var(--primary);flex:none}
+.drop b{display:block;font-size:14px;font-weight:600}
+.drop span.t{display:block;font-size:12.5px;color:var(--muted)}
+.fprev{display:flex;align-items:center;gap:14px;padding:12px;border:1px solid var(--line);border-radius:10px;background:#fff}
+.fprev img{width:72px;height:72px;object-fit:cover;border-radius:8px;border:1px solid var(--line);flex:none}
+.fprev .inf{min-width:0;flex:1}
+.fprev .nm{font-size:14px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.fprev .sz{font-family:var(--mono);font-size:12px;color:var(--muted);margin-top:2px;font-variant-numeric:tabular-nums}
+.fprev .ok{display:inline-flex;align-items:center;gap:5px;font-size:12px;color:var(--ok-ac);font-weight:600;margin-top:4px}
+.fprev .ok svg{width:14px;height:14px}
+.btn-icon{display:grid;place-items:center;width:40px;height:40px;border:1px solid var(--line);border-radius:8px;color:var(--bad-ac);background:#fff;flex:none}
+.btn-icon:hover{background:var(--bad-bg);border-color:var(--bad-bd)}
+
+/* Hasil analisis */
+.results{display:grid;grid-template-columns:.8fr 1.1fr 1.1fr;gap:12px}
+.res{background:#fff;border:1px solid var(--line);border-left:4px solid var(--line-2);border-radius:8px;padding:14px 16px;transition:background .2s,border-color .2s}
+.res .rl{font-size:12.5px;font-weight:600;color:var(--muted)}
+.res .rv{margin-top:6px;font-size:17px;font-weight:700;line-height:1.3;letter-spacing:-.01em}
+.res .rv.big{font-family:var(--mono);font-size:26px;font-variant-numeric:tabular-nums;font-weight:600}
+.res .rn{font-size:12.5px;color:var(--muted);margin-top:2px;min-height:18px}
+.res .rr{font-size:13px;margin-top:8px;color:var(--ink-2);line-height:1.5}
+.res.ok{background:var(--ok-bg);border-color:var(--ok-bd);border-left-color:var(--ok-ac);color:var(--ok-tx)}
+.res.warn{background:var(--warn-bg);border-color:var(--warn-bd);border-left-color:var(--warn-ac);color:var(--warn-tx)}
+.res.bad{background:var(--bad-bg);border-color:var(--bad-bd);border-left-color:var(--bad-ac);color:var(--bad-tx)}
+.res.ok .rl,.res.warn .rl,.res.bad .rl,.res.ok .rr,.res.warn .rr,.res.bad .rr{color:inherit}
+
+/* Tombol */
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;height:48px;padding:0 20px;border-radius:8px;font-weight:600;font-size:15px;border:1px solid transparent;transition:background .15s,border-color .15s}
+.btn-p{background:var(--primary);color:#fff}
+.btn-p:hover{background:var(--primary-h)}
+.btn-p:disabled{opacity:.6;cursor:not-allowed}
+.btn-s{background:#fff;border-color:var(--line-2);color:var(--ink-2)}
+.btn-s:hover{background:var(--bg)}
+.spin{animation:spin 1s linear infinite}
+@keyframes spin{to{transform:rotate(360deg)}}
+.actionbar{position:sticky;bottom:0;z-index:20;margin:14px -16px 0;padding:12px 16px calc(12px + env(safe-area-inset-bottom,0));background:rgba(248,250,252,.94);backdrop-filter:blur(8px);border-top:1px solid var(--line)}
+.actionbar .btn{width:100%;height:52px;font-size:16px}
+.note{margin-top:10px;font-size:12px;color:var(--muted);line-height:1.5}
+
+/* ---------- Rekap ---------- */
+.filters{display:grid;grid-template-columns:repeat(4,1fr);gap:14px}
+.fbtns{display:flex;gap:10px;margin-top:16px}
+.stats{display:grid;grid-template-columns:repeat(4,1fr);border:1px solid var(--line);border-radius:10px;background:#fff;overflow:hidden}
+.stat{padding:14px 16px}
+.stat+.stat{border-left:1px solid var(--line)}
+.stat .sl{font-size:12.5px;color:var(--muted);font-weight:500}
+.stat .sv{font-family:var(--mono);font-variant-numeric:tabular-nums;font-size:26px;font-weight:600;margin-top:2px;line-height:1.2}
+.tbl-wrap{overflow-x:auto;border:1px solid var(--line);border-radius:10px;background:#fff}
+table{width:100%;border-collapse:collapse;font-size:13.5px;font-variant-numeric:tabular-nums}
+thead th{background:#F1F5F9;color:var(--ink-2);font-weight:600;text-align:center;padding:10px 12px;border-bottom:1px solid var(--line);white-space:nowrap;font-size:12.5px}
+thead th.tl{text-align:left}
+tbody td{padding:10px 12px;border-bottom:1px solid var(--line);vertical-align:middle}
+tbody tr:last-child td{border-bottom:0}
+tbody tr:hover{background:#F8FAFC}
+td.c{text-align:center}
+td.n{text-align:center;white-space:nowrap;font-size:13px}
+td.nm{font-weight:600}
+td.empty{padding:36px 12px;text-align:center;color:var(--muted)}
+.badge{display:inline-block;padding:3px 9px;border-radius:6px;border:1px solid;font-size:12px;font-weight:600;white-space:nowrap;-webkit-print-color-adjust:exact;print-color-adjust:exact}
+.badge.ok{background:var(--ok-bg);border-color:var(--ok-bd);color:var(--ok-tx)}
+.badge.warn{background:var(--warn-bg);border-color:var(--warn-bd);color:var(--warn-tx)}
+.badge.bad{background:var(--bad-bg);border-color:var(--bad-bd);color:var(--bad-tx)}
+
+/* ---------- Toast ---------- */
+#toasts{position:fixed;top:calc(12px + env(safe-area-inset-top,0));right:12px;left:12px;z-index:60;display:flex;flex-direction:column;gap:8px;align-items:flex-end;pointer-events:none}
+.toast{pointer-events:auto;display:flex;align-items:flex-start;gap:10px;width:100%;max-width:380px;padding:12px 12px 12px 14px;background:#fff;border:1px solid var(--line);border-left:4px solid var(--ok-ac);border-radius:8px;box-shadow:0 1px 2px rgba(15,23,42,.06),0 4px 12px rgba(15,23,42,.06);font-size:14px;font-weight:500;animation:tin .26s cubic-bezier(.2,.8,.2,1)}
+.toast>span{flex:1;padding-top:1px}
+.toast.ok{border-left-color:var(--ok-ac)} .toast.ok>svg{color:var(--ok-ac)}
+.toast.err{border-left-color:var(--bad-ac)} .toast.err>svg{color:var(--bad-ac)}
+.toast.warn{border-left-color:var(--warn-ac)} .toast.warn>svg{color:var(--warn-ac)}
+.toast button{color:var(--muted);display:grid;place-items:center;width:24px;height:24px;border-radius:6px}
+.toast button:hover{background:#F1F5F9}
+.toast button svg{width:15px;height:15px}
+.toast.out{animation:tout .22s ease-in forwards}
+@keyframes tin{from{opacity:0;transform:translateY(-8px) scale(.98)}to{opacity:1;transform:none}}
+@keyframes tout{to{opacity:0;transform:translateX(12px)}}
+
+@media (max-width:720px){
+  .g2{grid-template-columns:1fr}
+  .span2{grid-column:auto}
+  .g3{grid-template-columns:1fr 1fr}
+  .g3>:first-child{grid-column:span 2}
+  .results{grid-template-columns:1fr}
+  .filters{grid-template-columns:1fr 1fr}
+  .stats{grid-template-columns:1fr 1fr}
+  .stat:nth-child(3){border-left:0}
+  .stat:nth-child(n+3){border-top:1px solid var(--line)}
+  .sec{padding:16px}
+  .pill .pt{display:none}
+  .pill{padding:0 10px}
+  .btn-lock span{display:none}
+  .btn-lock{padding:0 9px}
+  #toasts{align-items:stretch}
+  .toast{max-width:none}
+}
+@media (prefers-reduced-motion:reduce){*{animation-duration:.01ms!important;transition-duration:.01ms!important}}
+
+/* ---------- Cetak: laporan resmi A4 ---------- */
+@page{size:A4 landscape;margin:12mm}
+@media print{
+  .no-print{display:none!important}
+  .print-only{display:block!important}
+  html,body{background:#fff!important}
+  body{color:#000;font-size:10pt}
+  #app{max-width:100%!important;padding:0!important}
+  #tabInput{display:none!important}
+  #tabRekap{display:block!important;margin:0!important}
+  #tabRekap .panel{border:0!important;box-shadow:none!important;margin:0!important;border-radius:0!important}
+  #tabRekap .sec{padding:0!important}
+  .kop{text-align:center;padding-bottom:8px;margin-bottom:10px;border-bottom:3px double #000}
+  .kop .k1{font-size:14pt;font-weight:700;letter-spacing:.04em;text-transform:uppercase}
+  .kop .k2{font-size:12pt;font-weight:600;margin-top:2px}
+  .kop .k3{font-size:10pt;margin-top:1px}
+  .stats{display:flex!important;border:0.5pt solid #000!important;border-radius:0!important;margin-bottom:8px}
+  .stat{flex:1;padding:4px 8px!important;border-top:0!important}
+  .stat+.stat{border-left:0.5pt solid #000!important}
+  .stat .sl{color:#000!important;font-size:9pt}
+  .stat .sv{font-size:12pt!important}
+  .tbl-wrap{overflow:visible!important;border:0!important;border-radius:0!important}
+  table{width:100%;border-collapse:collapse!important;font-size:9.5pt}
+  th,td{border:0.5pt solid #000!important;padding:3px 5px!important;color:#000!important;background:#fff!important}
+  thead{display:table-header-group}
+  thead th{background:#E5E7EB!important;-webkit-print-color-adjust:exact;print-color-adjust:exact;font-size:9pt!important}
+  tr{page-break-inside:avoid}
+  .badge{background:none!important;border:0!important;padding:0!important;color:#000!important;font-weight:500!important;font-size:9.5pt!important}
+  .ttd{display:flex!important;justify-content:space-between;margin-top:22px;page-break-inside:avoid}
+  .ttd>div{width:260px;text-align:center;line-height:1.4}
+  .ttd .sp{height:64px}
+}
 </style>
 </head>
-<body class="bg-slate-100 text-slate-900 min-h-screen">
+<body>
 
 <!-- ============ LAYAR PIN ============ -->
-<div id="pinScreen" class="hidden min-h-screen flex items-center justify-center p-4 bg-emerald-700">
-  <div class="bg-white w-full max-w-sm rounded-3xl shadow-2xl p-6 text-center">
-    <div class="text-5xl mb-2">🩺</div>
-    <h1 class="text-2xl font-extrabold text-emerald-800">Posyandu Digital RT</h1>
-    <p class="text-slate-600 mb-4">Masukkan PIN Kader (4 digit)</p>
-    <div id="pinDots" class="flex justify-center gap-4 mb-4">
-      <span class="w-5 h-5 rounded-full border-2 border-emerald-700"></span>
-      <span class="w-5 h-5 rounded-full border-2 border-emerald-700"></span>
-      <span class="w-5 h-5 rounded-full border-2 border-emerald-700"></span>
-      <span class="w-5 h-5 rounded-full border-2 border-emerald-700"></span>
+<div id="pinScreen" class="hide">
+  <div class="pin-card">
+    <div class="mark"><i data-lucide="heart-pulse"></i></div>
+    <h1>Posyandu Digital RT</h1>
+    <p class="sub">Masukkan PIN kader untuk membuka aplikasi</p>
+    <div id="pinBoxes">
+      <input class="pin-box" type="password" inputmode="numeric" maxlength="1" autocomplete="off" aria-label="PIN digit 1">
+      <input class="pin-box" type="password" inputmode="numeric" maxlength="1" autocomplete="off" aria-label="PIN digit 2">
+      <input class="pin-box" type="password" inputmode="numeric" maxlength="1" autocomplete="off" aria-label="PIN digit 3">
+      <input class="pin-box" type="password" inputmode="numeric" maxlength="1" autocomplete="off" aria-label="PIN digit 4">
     </div>
-    <p id="pinError" class="text-red-600 font-bold h-6"></p>
-    <div class="grid grid-cols-3 gap-3 mt-2" id="pinPad"></div>
+    <p id="pinError" role="alert"></p>
+    <p class="pin-foot">Sesi terkunci kembali saat tab atau aplikasi ditutup.</p>
   </div>
 </div>
 
 <!-- ============ APLIKASI ============ -->
-<div id="app" class="hidden max-w-5xl mx-auto p-3 sm:p-6">
+<div id="app" class="hide">
 
-  <header class="no-print bg-emerald-700 text-white rounded-2xl p-4 flex items-center justify-between shadow">
-    <div>
-      <h1 class="text-xl sm:text-2xl font-extrabold">🩺 Posyandu Digital RT</h1>
-      <p class="text-emerald-100 text-sm">Pencatatan penimbangan balita</p>
+  <header class="topbar no-print" style="margin:0 -16px;">
+    <div class="topbar-in">
+      <div class="brand">
+        <div class="mark"><i data-lucide="heart-pulse"></i></div>
+        <div><b>Posyandu Digital RT</b><span>Penimbangan balita</span></div>
+      </div>
+      <div id="syncPill" class="pill warn" title="Status sinkronisasi"><span class="dot"></span><span class="pt" id="syncText">Memuat data</span></div>
+      <button id="btnLogout" class="btn-lock" aria-label="Kunci sesi"><i data-lucide="lock"></i><span>Kunci</span></button>
     </div>
-    <button id="btnLogout" class="bg-white/20 hover:bg-white/30 rounded-xl px-4 py-2 font-bold">Keluar</button>
   </header>
 
-  <nav class="no-print grid grid-cols-2 gap-2 mt-3">
-    <button id="tabBtnInput" class="py-4 rounded-2xl font-extrabold text-lg shadow">📝 Input Data</button>
-    <button id="tabBtnRekap" class="py-4 rounded-2xl font-extrabold text-lg shadow">📊 Rekap &amp; Cetak</button>
+  <nav class="tabs no-print" role="tablist">
+    <button id="tabBtnInput" class="tab" role="tab"><i data-lucide="clipboard-list"></i>Input data</button>
+    <button id="tabBtnRekap" class="tab" role="tab"><i data-lucide="table"></i>Rekap dan cetak</button>
   </nav>
 
-  <div id="syncBar" class="no-print mt-3 text-sm rounded-xl px-3 py-2 bg-amber-100 text-amber-900 font-semibold">Memuat data dari Google Sheets…</div>
+  <div id="syncBar" class="no-print">Memuat data dari Google Sheets…</div>
 
   <!-- ===== TAB INPUT ===== -->
-  <section id="tabInput" class="mt-3 bg-white rounded-2xl shadow p-4 sm:p-6">
-    <h2 class="text-xl font-extrabold mb-3">Form Penimbangan</h2>
+  <section id="tabInput">
+    <div class="panel">
+      <div class="sec">
+        <div class="sec-h"><i data-lucide="baby"></i><h2>Data balita</h2></div>
 
-    <div class="grid grid-cols-2 gap-2 mb-4">
-      <button type="button" id="modeLama" class="py-3 rounded-xl font-bold border-2">👶 Balita Terdaftar</button>
-      <button type="button" id="modeBaru" class="py-3 rounded-xl font-bold border-2">➕ Balita Baru</button>
+        <div class="seg" id="segMode" data-mode="lama">
+          <span class="thumb"></span>
+          <button type="button" id="modeLama"><i data-lucide="users"></i>Balita terdaftar</button>
+          <button type="button" id="modeBaru"><i data-lucide="user-plus"></i>Balita baru</button>
+        </div>
+
+        <div id="boxCari" style="margin-bottom:18px">
+          <label class="l" for="cari">Cari balita</label>
+          <div class="search">
+            <i data-lucide="search"></i>
+            <input id="cari" type="text" placeholder="Ketik nama balita atau orang tua" class="in" autocomplete="off">
+          </div>
+          <select id="pilihBalita" class="in" style="margin-top:8px"></select>
+        </div>
+
+        <div class="grid g2">
+          <div>
+            <label class="l" for="nik">NIK balita</label>
+            <input id="nik" type="text" inputmode="numeric" maxlength="16" class="in mono" placeholder="16 digit, boleh dikosongkan">
+          </div>
+          <div>
+            <label class="l" for="nama">Nama balita<i>*</i></label>
+            <input id="nama" type="text" class="in">
+          </div>
+          <div>
+            <label class="l" for="jk">Jenis kelamin<i>*</i></label>
+            <select id="jk" class="in">
+              <option value="">Pilih jenis kelamin</option>
+              <option value="Laki-laki">Laki-laki</option>
+              <option value="Perempuan">Perempuan</option>
+            </select>
+          </div>
+          <div>
+            <label class="l" for="tglLahir">Tanggal lahir<i>*</i></label>
+            <input id="tglLahir" type="date" class="in mono">
+          </div>
+          <div class="span2">
+            <label class="l" for="ortu">Nama orang tua</label>
+            <input id="ortu" type="text" class="in">
+          </div>
+        </div>
+      </div>
+
+      <div class="sec">
+        <div class="sec-h"><i data-lucide="ruler"></i><h2>Hasil pengukuran</h2></div>
+        <div class="grid g3">
+          <div>
+            <label class="l" for="tglKunjungan">Tanggal kunjungan<i>*</i></label>
+            <input id="tglKunjungan" type="date" class="in mono" style="height:56px">
+          </div>
+          <div>
+            <label class="l" for="bb">Berat badan<i>*</i></label>
+            <div class="unit"><input id="bb" type="number" step="0.1" min="0" inputmode="decimal" class="in" placeholder="0.0"><em>kg</em></div>
+          </div>
+          <div>
+            <label class="l" for="tb">Tinggi atau panjang badan<i>*</i></label>
+            <div class="unit"><input id="tb" type="number" step="0.1" min="0" inputmode="decimal" class="in" placeholder="0.0"><em>cm</em></div>
+          </div>
+        </div>
+        <p class="hint"><i data-lucide="info"></i><span>Usia di bawah 24 bulan: ukur panjang badan (berbaring). Usia 24 bulan ke atas: ukur tinggi badan (berdiri).</span></p>
+      </div>
+
+      <div class="sec">
+        <div class="sec-h"><i data-lucide="camera"></i><h2>Foto dokumentasi</h2><small>Opsional</small></div>
+        <label class="drop" id="dropEmpty">
+          <input id="foto" type="file" accept="image/*" capture="environment" aria-label="Ambil atau pilih foto dokumentasi">
+          <span class="ic"><i data-lucide="camera"></i></span>
+          <span><b>Ambil foto atau pilih dari galeri</b><span class="t">Foto dikompres otomatis sebelum dikirim.</span></span>
+        </label>
+        <div id="fotoPreview" class="fprev hide">
+          <img id="fotoImg" alt="Pratinjau foto dokumentasi">
+          <div class="inf">
+            <div class="nm" id="fotoNama"></div>
+            <div class="sz" id="fotoUkuran"></div>
+            <div class="ok"><i data-lucide="circle-check"></i>Siap dikirim</div>
+          </div>
+          <button type="button" id="btnHapusFoto" class="btn-icon" aria-label="Hapus foto"><i data-lucide="trash-2"></i></button>
+        </div>
+      </div>
+
+      <div class="sec">
+        <div class="sec-h"><i data-lucide="activity"></i><h2>Hasil analisis gizi</h2></div>
+        <div class="results">
+          <div class="res">
+            <div class="rl">Umur</div>
+            <div id="outUmur" class="rv big">-</div>
+            <div id="outUmurNote" class="rn"></div>
+          </div>
+          <div id="cardBB" class="res">
+            <div class="rl">Status BB/U</div>
+            <div id="outBB" class="rv">-</div>
+            <div id="recBB" class="rr">Menunggu data.</div>
+          </div>
+          <div id="cardTB" class="res">
+            <div class="rl">Status TB/U (stunting)</div>
+            <div id="outTB" class="rv">-</div>
+            <div id="recTB" class="rr">Menunggu data.</div>
+          </div>
+        </div>
+      </div>
     </div>
 
-    <div id="boxCari" class="mb-4">
-      <label class="block font-bold mb-1">Cari nama balita</label>
-      <input id="cari" type="text" placeholder="Ketik nama balita / orang tua…" class="w-full border-2 border-slate-300 rounded-xl p-3 text-lg">
-      <select id="pilihBalita" class="w-full border-2 border-slate-300 rounded-xl p-3 text-lg mt-2 bg-white"></select>
+    <p class="note">Indikator ini adalah skrining awal berdasarkan standar antropometri anak (Permenkes No. 2 Tahun 2020). Hasil yang meragukan sebaiknya diukur ulang dan dikonsultasikan ke tenaga kesehatan atau Puskesmas.</p>
+
+    <div class="actionbar">
+      <button id="btnSimpan" class="btn btn-p"><i data-lucide="save"></i>Simpan data</button>
     </div>
-
-    <div class="grid sm:grid-cols-2 gap-4">
-      <div>
-        <label class="block font-bold mb-1">NIK Balita</label>
-        <input id="nik" type="text" inputmode="numeric" maxlength="16" class="w-full border-2 border-slate-300 rounded-xl p-3 text-lg" placeholder="16 digit (opsional)">
-      </div>
-      <div>
-        <label class="block font-bold mb-1">Nama Balita *</label>
-        <input id="nama" type="text" class="w-full border-2 border-slate-300 rounded-xl p-3 text-lg">
-      </div>
-      <div>
-        <label class="block font-bold mb-1">Jenis Kelamin *</label>
-        <select id="jk" class="w-full border-2 border-slate-300 rounded-xl p-3 text-lg bg-white">
-          <option value="">- Pilih -</option>
-          <option value="Laki-laki">Laki-laki</option>
-          <option value="Perempuan">Perempuan</option>
-        </select>
-      </div>
-      <div>
-        <label class="block font-bold mb-1">Tanggal Lahir *</label>
-        <input id="tglLahir" type="date" class="w-full border-2 border-slate-300 rounded-xl p-3 text-lg">
-      </div>
-      <div class="sm:col-span-2">
-        <label class="block font-bold mb-1">Nama Orang Tua</label>
-        <input id="ortu" type="text" class="w-full border-2 border-slate-300 rounded-xl p-3 text-lg">
-      </div>
-    </div>
-
-    <hr class="my-5">
-
-    <div class="grid sm:grid-cols-3 gap-4">
-      <div>
-        <label class="block font-bold mb-1">Tanggal Kunjungan *</label>
-        <input id="tglKunjungan" type="date" class="w-full border-2 border-slate-300 rounded-xl p-3 text-lg">
-      </div>
-      <div>
-        <label class="block font-bold mb-1">Berat Badan (kg) *</label>
-        <input id="bb" type="number" step="0.1" min="0" inputmode="decimal" class="w-full border-2 border-slate-300 rounded-xl p-3 text-2xl font-bold" placeholder="0.0">
-      </div>
-      <div>
-        <label class="block font-bold mb-1">Tinggi/Panjang Badan (cm) *</label>
-        <input id="tb" type="number" step="0.1" min="0" inputmode="decimal" class="w-full border-2 border-slate-300 rounded-xl p-3 text-2xl font-bold" placeholder="0.0">
-      </div>
-    </div>
-    <p class="text-sm text-slate-500 mt-1">Usia &lt; 24 bulan: ukur panjang badan (berbaring). Usia ≥ 24 bulan: tinggi badan (berdiri).</p>
-
-    <!-- Hasil otomatis -->
-    <div class="mt-5 grid sm:grid-cols-3 gap-3">
-      <div class="rounded-2xl border-2 border-slate-300 p-4 text-center">
-        <div class="text-sm font-bold text-slate-600">UMUR</div>
-        <div id="outUmur" class="text-3xl font-extrabold">-</div>
-        <div id="outUmurNote" class="text-sm text-slate-500"></div>
-      </div>
-      <div id="cardBB" class="rounded-2xl border-2 border-slate-300 p-4 text-center">
-        <div class="text-sm font-bold">STATUS BB/U</div>
-        <div id="outBB" class="text-xl font-extrabold mt-1">-</div>
-      </div>
-      <div id="cardTB" class="rounded-2xl border-2 border-slate-300 p-4 text-center">
-        <div class="text-sm font-bold">STATUS TB/U (STUNTING)</div>
-        <div id="outTB" class="text-xl font-extrabold mt-1">-</div>
-      </div>
-    </div>
-
-    <button id="btnSimpan" class="w-full mt-6 py-5 rounded-2xl bg-emerald-600 hover:bg-emerald-700 text-white text-xl font-extrabold shadow disabled:opacity-50">💾 SIMPAN DATA</button>
-    <p class="text-xs text-slate-500 mt-3">Indikator ini adalah skrining awal berdasarkan standar antropometri anak (Permenkes No. 2 Tahun 2020). Hasil yang meragukan sebaiknya diukur ulang dan dikonsultasikan ke tenaga kesehatan/Puskesmas.</p>
   </section>
 
   <!-- ===== TAB REKAP ===== -->
-  <section id="tabRekap" class="hidden mt-3 bg-white rounded-2xl shadow p-4 sm:p-6">
-    <div class="no-print">
-      <h2 class="text-xl font-extrabold mb-3">Rekap Penimbangan</h2>
-      <div class="grid sm:grid-cols-4 gap-3">
-        <div>
-          <label class="block font-bold mb-1">Bulan</label>
-          <input id="fBulan" type="month" class="w-full border-2 border-slate-300 rounded-xl p-3">
+  <section id="tabRekap" class="hide">
+    <div class="panel">
+      <div class="sec">
+        <div class="no-print">
+          <div class="sec-h"><i data-lucide="table"></i><h2>Rekap penimbangan</h2></div>
+          <div class="filters">
+            <div>
+              <label class="l" for="fBulan">Bulan</label>
+              <input id="fBulan" type="month" class="in mono">
+            </div>
+            <div>
+              <label class="l" for="inPosyandu">Nama Posyandu</label>
+              <input id="inPosyandu" type="text" placeholder="mis. Posyandu Melati" class="in">
+            </div>
+            <div>
+              <label class="l" for="inWilayah">RT / RW / Kelurahan</label>
+              <input id="inWilayah" type="text" placeholder="mis. RT 05 / RW 02, Kel. Damai" class="in">
+            </div>
+            <div>
+              <label class="l" for="inKader">Nama ketua kader (TTD)</label>
+              <input id="inKader" type="text" class="in">
+            </div>
+          </div>
+          <div class="fbtns">
+            <button id="btnRefresh" class="btn btn-s"><i data-lucide="refresh-cw"></i>Muat ulang</button>
+            <button id="btnCetak" class="btn btn-p"><i data-lucide="printer"></i>Cetak laporan A4</button>
+          </div>
         </div>
-        <div>
-          <label class="block font-bold mb-1">Nama Posyandu</label>
-          <input id="inPosyandu" type="text" placeholder="mis. Posyandu Melati" class="w-full border-2 border-slate-300 rounded-xl p-3">
+
+        <!-- Kop laporan (hanya tercetak) -->
+        <div class="print-only kop">
+          <div class="k1">Laporan Hasil Penimbangan Balita</div>
+          <div id="pPosyandu" class="k2"></div>
+          <div id="pWilayah" class="k3"></div>
+          <div id="pPeriode" class="k3"></div>
         </div>
-        <div>
-          <label class="block font-bold mb-1">RT / RW / Kelurahan</label>
-          <input id="inWilayah" type="text" placeholder="mis. RT 05 / RW 02, Kel. Damai" class="w-full border-2 border-slate-300 rounded-xl p-3">
+
+        <div id="ringkasan" class="stats" style="margin-top:20px"></div>
+
+        <div class="tbl-wrap" style="margin-top:16px">
+          <table>
+            <thead>
+              <tr>
+                <th>No</th><th>Tanggal</th><th class="tl">Nama balita</th>
+                <th>L/P</th><th>Tgl lahir</th><th class="tl">Orang tua</th>
+                <th>Umur (bln)</th><th>BB (kg)</th><th>TB (cm)</th>
+                <th>Status BB/U</th><th>Status TB/U</th>
+              </tr>
+            </thead>
+            <tbody id="rekapBody"></tbody>
+          </table>
         </div>
-        <div>
-          <label class="block font-bold mb-1">Nama Kader (TTD)</label>
-          <input id="inKader" type="text" class="w-full border-2 border-slate-300 rounded-xl p-3">
+
+        <div class="print-only ttd">
+          <div>Mengetahui,<br>Ketua RT<div class="sp"></div>( ........................... )</div>
+          <div><span id="pTanggalCetak"></span><br>Ketua Kader Posyandu<div class="sp"></div><span id="pKader">( ........................... )</span></div>
         </div>
-      </div>
-      <div class="grid grid-cols-2 gap-3 mt-3">
-        <button id="btnRefresh" class="py-4 rounded-2xl bg-slate-200 hover:bg-slate-300 font-extrabold">🔄 Muat Ulang</button>
-        <button id="btnCetak" class="py-4 rounded-2xl bg-blue-600 hover:bg-blue-700 text-white font-extrabold">🖨️ Cetak Laporan A4</button>
-      </div>
-    </div>
-
-    <!-- Kop laporan (hanya tercetak) -->
-    <div class="print-only text-center mb-3">
-      <div class="text-lg font-bold uppercase">Laporan Hasil Penimbangan Balita</div>
-      <div id="pPosyandu" class="text-base font-bold"></div>
-      <div id="pWilayah" class="text-sm"></div>
-      <div id="pPeriode" class="text-sm"></div>
-      <hr class="border-black mt-2">
-    </div>
-
-    <div id="ringkasan" class="mt-4 grid grid-cols-2 sm:grid-cols-4 gap-2 text-center"></div>
-
-    <div class="tbl-wrap mt-4">
-      <table class="min-w-full text-sm border-collapse">
-        <thead>
-          <tr class="bg-emerald-700 text-white">
-            <th class="p-2 border">No</th><th class="p-2 border">Tanggal</th><th class="p-2 border text-left">Nama Balita</th>
-            <th class="p-2 border">L/P</th><th class="p-2 border">Tgl Lahir</th><th class="p-2 border text-left">Orang Tua</th>
-            <th class="p-2 border">Umur (bln)</th><th class="p-2 border">BB (kg)</th><th class="p-2 border">TB (cm)</th>
-            <th class="p-2 border">Status BB/U</th><th class="p-2 border">Status TB/U</th>
-          </tr>
-        </thead>
-        <tbody id="rekapBody"></tbody>
-      </table>
-    </div>
-
-    <div class="print-only mt-10">
-      <div style="display:flex; justify-content:space-between;">
-        <div style="width:40%; text-align:center;">Mengetahui,<br>Ketua RT<br><br><br><br>( ........................... )</div>
-        <div style="width:40%; text-align:center;"><span id="pTanggalCetak"></span><br>Kader Posyandu<br><br><br><br><span id="pKader">( ........................... )</span></div>
       </div>
     </div>
   </section>
 </div>
 
 <!-- Toast -->
-<div id="toast" class="fixed bottom-4 left-1/2 -translate-x-1/2 hidden px-5 py-3 rounded-2xl text-white font-bold shadow-xl z-50 max-w-[90%] text-center"></div>
+<div id="toasts" class="no-print" aria-live="polite"></div>
 
 <script>
 const SCRIPT_URL = "https://script.google.com/macros/s/AKfycbxBHPf4-y_mkNYWvJtmAo1MedEnisiYb5dmrRFyNC5sARe9mfPY-ff9jAjiln2C9GDH/exec";
 const PIN_KADER = "1234";
+/* Foto dokumentasi: payload ke Google Apps Script TIDAK diubah secara bawaan.
+   Ubah menjadi true hanya jika backend sudah menerima kolom "fotoBase64". */
+const KIRIM_FOTO = false;
 
 /* ============================================================
    TABEL REFERENSI ANTROPOMETRI (Standar Antropometri Anak,
@@ -274,14 +531,25 @@ function statusTBU(jk, umur, tb) {
    UTILITAS
    ============================================================ */
 const $ = (id) => document.getElementById(id);
+const refreshIcons = () => { if (window.lucide) lucide.createIcons({ attrs: { 'stroke-width': 1.75 } }); };
 const WARNA = {
-  hijau:  { card: 'bg-green-100 border-green-600 text-green-900',  badge: 'bg-green-200 text-green-900' },
-  kuning: { card: 'bg-yellow-100 border-yellow-500 text-yellow-900', badge: 'bg-yellow-200 text-yellow-900' },
-  merah:  { card: 'bg-red-100 border-red-600 text-red-900',       badge: 'bg-red-200 text-red-900' }
+  hijau:  { cls: 'ok' },
+  kuning: { cls: 'warn' },
+  merah:  { cls: 'bad' }
 };
 const WARNA_STATUS = {
   'Berat Badan Sangat Kurang': 'merah', 'Berat Badan Kurang': 'kuning', 'Berat Badan Normal': 'hijau',
   'Risiko Berat Badan Lebih': 'kuning', 'Sangat Pendek': 'merah', 'Pendek': 'kuning', 'Normal': 'hijau', 'Tinggi': 'kuning'
+};
+const REKOMENDASI = {
+  'Berat Badan Sangat Kurang': 'Berat badan jauh di bawah standar. Ukur ulang, lalu rujuk ke Puskesmas untuk pemeriksaan lanjutan.',
+  'Berat Badan Kurang': 'Berat badan di bawah standar. Tinjau pola makan di rumah dan timbang ulang bulan depan.',
+  'Berat Badan Normal': 'Berat badan sesuai umur. Lanjutkan pemberian makan bergizi dan penimbangan rutin tiap bulan.',
+  'Risiko Berat Badan Lebih': 'Berat badan di atas standar. Perhatikan porsi dan jenis makanan, lalu pantau bulan depan.',
+  'Sangat Pendek': 'Tinggi badan jauh di bawah standar. Pastikan pengukuran benar, lalu rujuk ke Puskesmas.',
+  'Pendek': 'Terindikasi pendek (risiko stunting). Ukur ulang dan konsultasikan ke bidan atau tenaga kesehatan.',
+  'Normal': 'Tinggi badan sesuai umur. Pertahankan asupan gizi dan pantau pertumbuhan tiap bulan.',
+  'Tinggi': 'Tinggi badan di atas standar. Umumnya tidak bermasalah; pantau pertumbuhan secara berkala.'
 };
 
 let state = { balita: [], penimbangan: [], mode: 'lama', loaded: false };
@@ -293,12 +561,22 @@ function todayStr() {
   const d = new Date();
   return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
 }
-function toast(msg, ok = true) {
-  const t = $('toast');
-  t.textContent = msg;
-  t.className = 'fixed bottom-4 left-1/2 -translate-x-1/2 px-5 py-3 rounded-2xl text-white font-bold shadow-xl z-50 max-w-[90%] text-center ' + (ok ? 'bg-emerald-700' : 'bg-red-700');
-  clearTimeout(toast._t);
-  toast._t = setTimeout(() => t.classList.add('hidden'), 3500);
+function toast(msg, ok = true, tipe) {
+  const k = tipe || (ok ? 'ok' : 'err');
+  const icon = { ok: 'circle-check', err: 'circle-alert', warn: 'triangle-alert' }[k];
+  const el = document.createElement('div');
+  el.className = 'toast ' + k;
+  el.setAttribute('role', k === 'err' ? 'alert' : 'status');
+  el.innerHTML = `<i data-lucide="${icon}"></i><span>${esc(msg)}</span><button type="button" aria-label="Tutup"><i data-lucide="x"></i></button>`;
+  $('toasts').appendChild(el);
+  refreshIcons();
+  const tutup = () => {
+    if (el._x) return; el._x = true;
+    el.classList.add('out');
+    setTimeout(() => el.remove(), 230);
+  };
+  el.querySelector('button').addEventListener('click', tutup);
+  setTimeout(tutup, 4000);
 }
 function fmtTgl(s) {
   if (!s) return '';
@@ -306,69 +584,89 @@ function fmtTgl(s) {
   return p.length === 3 ? p[2] + '/' + p[1] + '/' + p[0] : s;
 }
 function setSync(msg, tipe) {
+  const label = { ok: 'Tersinkronisasi', warn: 'Memuat data', err: 'Gagal sinkron' };
+  $('syncPill').className = 'pill ' + tipe;
+  $('syncText').textContent = label[tipe];
   const el = $('syncBar');
-  const cls = { ok: 'bg-emerald-100 text-emerald-900', warn: 'bg-amber-100 text-amber-900', err: 'bg-red-100 text-red-900' };
-  el.className = 'no-print mt-3 text-sm rounded-xl px-3 py-2 font-semibold ' + cls[tipe];
+  el.className = 'no-print' + (tipe === 'err' ? ' err' : '');
   el.textContent = msg;
 }
 
 /* ============================================================
-   PIN
+   PIN (4 kotak, gaya OTP)
    ============================================================ */
-let pinBuf = '';
-function buildPinPad() {
-  const keys = ['1','2','3','4','5','6','7','8','9','C','0','⌫'];
-  $('pinPad').innerHTML = keys.map(k =>
-    `<button type="button" data-k="${k}" class="py-5 rounded-2xl text-2xl font-extrabold ${k==='C'||k==='⌫' ? 'bg-slate-200' : 'bg-emerald-100 hover:bg-emerald-200'} active:scale-95">${k}</button>`
-  ).join('');
-  $('pinPad').addEventListener('click', (e) => {
-    const b = e.target.closest('button'); if (!b) return;
-    const k = b.dataset.k;
-    $('pinError').textContent = '';
-    if (k === 'C') pinBuf = '';
-    else if (k === '⌫') pinBuf = pinBuf.slice(0, -1);
-    else if (pinBuf.length < 4) pinBuf += k;
-    renderDots();
-    if (pinBuf.length === 4) {
-      if (pinBuf === PIN_KADER) {
-        try { sessionStorage.setItem('posyandu_login', '1'); } catch (x) {}
-        pinBuf = ''; renderDots(); masuk();
-      } else {
-        $('pinError').textContent = 'PIN salah, coba lagi';
-        pinBuf = ''; setTimeout(renderDots, 250);
-      }
+function buildPin() {
+  const boxes = [...document.querySelectorAll('.pin-box')];
+  const reset = () => boxes.forEach(b => { b.value = ''; b.classList.remove('fill'); });
+  const cek = () => {
+    const v = boxes.map(b => b.value).join('');
+    if (v.length < 4) return;
+    if (v === PIN_KADER) {
+      try { sessionStorage.setItem('posyandu_login', '1'); } catch (x) {}
+      reset(); masuk();
+    } else {
+      $('pinError').textContent = 'PIN salah. Periksa kembali lalu coba lagi.';
+      const row = $('pinBoxes');
+      row.classList.remove('shake'); void row.offsetWidth; row.classList.add('shake');
+      setTimeout(() => { reset(); row.classList.remove('shake'); boxes[0].focus(); }, 420);
     }
-  });
-}
-function renderDots() {
-  [...$('pinDots').children].forEach((d, i) => {
-    d.className = 'w-5 h-5 rounded-full border-2 border-emerald-700 ' + (i < pinBuf.length ? 'bg-emerald-700' : '');
+  };
+  boxes.forEach((b, i) => {
+    b.addEventListener('input', () => {
+      $('pinError').textContent = '';
+      b.value = b.value.replace(/\D/g, '').slice(-1);
+      b.classList.toggle('fill', !!b.value);
+      if (b.value && i < 3) boxes[i + 1].focus();
+      cek();
+    });
+    b.addEventListener('keydown', (e) => {
+      if (e.key === 'Backspace' && !b.value && i > 0) {
+        e.preventDefault();
+        boxes[i - 1].value = ''; boxes[i - 1].classList.remove('fill'); boxes[i - 1].focus();
+      } else if (e.key === 'ArrowLeft' && i > 0) boxes[i - 1].focus();
+      else if (e.key === 'ArrowRight' && i < 3) boxes[i + 1].focus();
+    });
+    b.addEventListener('focus', () => b.select());
+    b.addEventListener('paste', (e) => {
+      const t = ((e.clipboardData || window.clipboardData).getData('text') || '').replace(/\D/g, '').slice(0, 4);
+      if (!t) return;
+      e.preventDefault();
+      t.split('').forEach((c, k) => { boxes[k].value = c; boxes[k].classList.add('fill'); });
+      boxes[Math.min(t.length, 3)].focus();
+      cek();
+    });
   });
 }
 function sudahLogin() {
   try { return sessionStorage.getItem('posyandu_login') === '1'; } catch (x) { return false; }
 }
+function tampilPin() {
+  $('pinScreen').classList.remove('hide');
+  $('pinScreen').style.display = 'flex';
+  const b = document.querySelector('.pin-box'); if (b) b.focus();
+}
 function masuk() {
-  $('pinScreen').classList.add('hidden');
-  $('app').classList.remove('hidden');
+  $('pinScreen').classList.add('hide');
+  $('pinScreen').style.display = '';
+  $('app').classList.remove('hide');
   if (!state.loaded) { state.loaded = true; muatData(); }
 }
 function keluar() {
   try { sessionStorage.removeItem('posyandu_login'); } catch (x) {}
-  $('app').classList.add('hidden');
-  $('pinScreen').classList.remove('hidden');
-  $('pinScreen').classList.add('flex');
+  $('app').classList.add('hide');
+  document.querySelectorAll('.pin-box').forEach(b => { b.value = ''; b.classList.remove('fill'); });
+  $('pinError').textContent = '';
+  tampilPin();
 }
 
 /* ============================================================
    TAB
    ============================================================ */
 function setTab(t) {
-  const aktif = 'bg-emerald-600 text-white', pasif = 'bg-white text-emerald-800 border-2 border-emerald-600';
-  $('tabInput').classList.toggle('hidden', t !== 'input');
-  $('tabRekap').classList.toggle('hidden', t !== 'rekap');
-  $('tabBtnInput').className = 'py-4 rounded-2xl font-extrabold text-lg shadow ' + (t === 'input' ? aktif : pasif);
-  $('tabBtnRekap').className = 'py-4 rounded-2xl font-extrabold text-lg shadow ' + (t === 'rekap' ? aktif : pasif);
+  $('tabInput').classList.toggle('hide', t !== 'input');
+  $('tabRekap').classList.toggle('hide', t !== 'rekap');
+  $('tabBtnInput').setAttribute('aria-selected', t === 'input');
+  $('tabBtnRekap').setAttribute('aria-selected', t === 'rekap');
   if (t === 'rekap') renderRekap();
 }
 
@@ -378,7 +676,7 @@ function setTab(t) {
 async function muatData() {
   setSync('Memuat data dari Google Sheets…', 'warn');
   if (!SCRIPT_URL || SCRIPT_URL.indexOf('TEMPEL_URL') === 0) {
-    setSync('⚠️ SCRIPT_URL belum diisi. Edit baris paling atas <script> di index.html.', 'err');
+    setSync('SCRIPT_URL belum diisi. Edit baris paling atas <script> di index.html.', 'err');
     return;
   }
   try {
@@ -387,11 +685,12 @@ async function muatData() {
     if (j.status !== 'ok') throw new Error(j.message || 'Respons tidak valid');
     state.balita = j.balita || [];
     state.penimbangan = j.penimbangan || [];
-    setSync('✅ Terhubung. ' + state.balita.length + ' balita terdaftar, ' + state.penimbangan.length + ' data penimbangan.', 'ok');
+    setSync('Terhubung. ' + state.balita.length + ' balita terdaftar, ' + state.penimbangan.length + ' data penimbangan.', 'ok');
     isiPilihan();
     renderRekap();
   } catch (err) {
-    setSync('❌ Gagal memuat data: ' + err.message + '. Periksa koneksi & URL Web App.', 'err');
+    setSync('Gagal memuat data: ' + err.message + '. Periksa koneksi dan URL Web App.', 'err');
+    toast('Data belum termuat. Periksa koneksi internet, lalu tekan Muat ulang di tab Rekap.', false);
   }
 }
 
@@ -400,7 +699,7 @@ function isiPilihan() {
   const list = state.balita
     .filter(b => !q || b.nama.toLowerCase().includes(q) || (b.ortu || '').toLowerCase().includes(q))
     .sort((a, b) => a.nama.localeCompare(b.nama));
-  $('pilihBalita').innerHTML = '<option value="">- Pilih balita (' + list.length + ') -</option>' +
+  $('pilihBalita').innerHTML = '<option value="">Pilih balita (' + list.length + ')</option>' +
     list.map(b => `<option value="${esc(b.id)}">${esc(b.nama)} — ${esc(b.ortu || 'ortu ?')}</option>`).join('');
 }
 
@@ -409,15 +708,12 @@ function isiPilihan() {
    ============================================================ */
 function setMode(m) {
   state.mode = m;
-  const on = 'bg-emerald-600 text-white border-emerald-600', off = 'bg-white text-emerald-800 border-emerald-600';
-  $('modeLama').className = 'py-3 rounded-xl font-bold border-2 ' + (m === 'lama' ? on : off);
-  $('modeBaru').className = 'py-3 rounded-xl font-bold border-2 ' + (m === 'baru' ? on : off);
-  $('boxCari').classList.toggle('hidden', m !== 'lama');
+  $('segMode').dataset.mode = m;
+  $('modeLama').setAttribute('aria-pressed', m === 'lama');
+  $('modeBaru').setAttribute('aria-pressed', m === 'baru');
+  $('boxCari').classList.toggle('hide', m !== 'lama');
   const lock = (m === 'lama');
-  ['nik', 'nama', 'jk', 'tglLahir', 'ortu'].forEach(id => {
-    $(id).disabled = lock;
-    $(id).classList.toggle('bg-slate-100', lock);
-  });
+  ['nik', 'nama', 'jk', 'tglLahir', 'ortu'].forEach(id => { $(id).disabled = lock; });
   kosongkanBiodata();
   hitung();
 }
@@ -434,6 +730,60 @@ function pilihBalita() {
 }
 
 /* ============================================================
+   FOTO DOKUMENTASI (kompresi canvas -> Base64 JPEG)
+   ============================================================ */
+let foto = { data: '', nama: '', asli: 0, hasil: 0 };
+
+function fmtUkuran(b) {
+  return b >= 1048576 ? (b / 1048576).toFixed(1).replace('.', ',') + ' MB' : Math.max(1, Math.round(b / 1024)) + ' KB';
+}
+function kompresFoto(file) {
+  return new Promise((resolve, reject) => {
+    const fr = new FileReader();
+    fr.onerror = () => reject(new Error('Foto tidak dapat dibaca'));
+    fr.onload = () => {
+      const img = new Image();
+      img.onerror = () => reject(new Error('Berkas bukan gambar yang valid'));
+      img.onload = () => {
+        const MAX = 1280;
+        let w = img.width, h = img.height;
+        if (Math.max(w, h) > MAX) { const s = MAX / Math.max(w, h); w = Math.round(w * s); h = Math.round(h * s); }
+        const c = document.createElement('canvas');
+        c.width = w; c.height = h;
+        c.getContext('2d').drawImage(img, 0, 0, w, h);
+        resolve(c.toDataURL('image/jpeg', 0.7));
+      };
+      img.src = fr.result;
+    };
+    fr.readAsDataURL(file);
+  });
+}
+async function pilihFoto(e) {
+  const f = e.target.files && e.target.files[0];
+  if (!f) return;
+  try {
+    const d = await kompresFoto(f);
+    foto = { data: d, nama: f.name, asli: f.size, hasil: Math.round((d.length - d.indexOf(',') - 1) * 0.75) };
+    $('fotoImg').src = d;
+    $('fotoNama').textContent = f.name;
+    $('fotoUkuran').textContent = fmtUkuran(foto.asli) + '  >  ' + fmtUkuran(foto.hasil) + ' (terkompresi)';
+    $('dropEmpty').classList.add('hide');
+    $('fotoPreview').classList.remove('hide');
+    refreshIcons();
+  } catch (err) {
+    hapusFoto();
+    toast(err.message, false);
+  }
+}
+function hapusFoto() {
+  foto = { data: '', nama: '', asli: 0, hasil: 0 };
+  $('foto').value = '';
+  $('fotoImg').removeAttribute('src');
+  $('fotoPreview').classList.add('hide');
+  $('dropEmpty').classList.remove('hide');
+}
+
+/* ============================================================
    KALKULATOR UMUR & STATUS GIZI
    ============================================================ */
 function hitungUmurBulan(lahirStr, kunjStr) {
@@ -445,16 +795,17 @@ function hitungUmurBulan(lahirStr, kunjStr) {
   return bln;
 }
 
-function setCard(cardId, outId, st) {
-  const card = $(cardId), out = $(outId);
+function setCard(cardId, outId, recId, st) {
+  const card = $(cardId), out = $(outId), rec = $(recId);
   if (!st) {
-    card.className = 'rounded-2xl border-2 border-slate-300 p-4 text-center';
+    card.className = 'res';
     out.textContent = '-';
+    rec.textContent = 'Menunggu data.';
     return;
   }
-  card.className = 'rounded-2xl border-4 p-4 text-center ' + WARNA[st.c].card;
-  const ikon = st.c === 'hijau' ? '🟢 ' : st.c === 'kuning' ? '🟡 ' : '🔴 ';
-  out.textContent = ikon + st.t;
+  card.className = 'res ' + WARNA[st.c].cls;
+  out.textContent = st.t;
+  rec.textContent = REKOMENDASI[st.t] || '';
 }
 
 function hitung() {
@@ -463,8 +814,8 @@ function hitung() {
   const bb = parseFloat($('bb').value), tb = parseFloat($('tb').value);
 
   if (umur === null) { $('outUmur').textContent = '-'; $('outUmurNote').textContent = ''; }
-  else if (umur < 0) { $('outUmur').textContent = '⚠️'; $('outUmurNote').textContent = 'Tanggal lahir setelah kunjungan'; }
-  else if (umur > 60) { $('outUmur').textContent = umur + ' bln'; $('outUmurNote').textContent = '⚠️ Di luar rentang 0–60 bulan'; }
+  else if (umur < 0) { $('outUmur').textContent = '-'; $('outUmurNote').textContent = 'Tanggal lahir setelah tanggal kunjungan'; }
+  else if (umur > 60) { $('outUmur').textContent = umur + ' bln'; $('outUmurNote').textContent = 'Di luar rentang 0–60 bulan'; }
   else {
     $('outUmur').textContent = umur + ' bln';
     const th = Math.floor(umur / 12), sb = umur % 12;
@@ -472,8 +823,8 @@ function hitung() {
   }
 
   const valid = umur !== null && umur >= 0 && umur <= 60 && jk;
-  setCard('cardBB', 'outBB', valid && bb > 0 ? statusBBU(jk, umur, bb) : null);
-  setCard('cardTB', 'outTB', valid && tb > 0 ? statusTBU(jk, umur, tb) : null);
+  setCard('cardBB', 'outBB', 'recBB', valid && bb > 0 ? statusBBU(jk, umur, bb) : null);
+  setCard('cardTB', 'outTB', 'recTB', valid && tb > 0 ? statusTBU(jk, umur, tb) : null);
 }
 
 /* ============================================================
@@ -486,12 +837,12 @@ async function simpan() {
   const umur = hitungUmurBulan(tglLahir, tglK);
   const nik = $('nik').value.trim();
 
-  if (!nama || !jk || !tglLahir || !tglK) return toast('Lengkapi nama, jenis kelamin, tanggal lahir & kunjungan', false);
-  if (nik && !/^\d{16}$/.test(nik)) return toast('NIK harus 16 digit angka (atau kosongkan)', false);
-  if (umur === null || umur < 0 || umur > 60) return toast('Umur harus 0–60 bulan', false);
-  if (!(bb > 0 && bb < 40)) return toast('Berat badan tidak valid', false);
-  if (!(tb > 20 && tb < 140)) return toast('Tinggi badan tidak valid', false);
-  if (!SCRIPT_URL || SCRIPT_URL.indexOf('TEMPEL_URL') === 0) return toast('SCRIPT_URL belum diisi', false);
+  if (!nama || !jk || !tglLahir || !tglK) return toast('Lengkapi nama, jenis kelamin, tanggal lahir, dan tanggal kunjungan.', false);
+  if (nik && !/^\d{16}$/.test(nik)) return toast('NIK harus 16 digit angka, atau kosongkan.', false);
+  if (umur === null || umur < 0 || umur > 60) return toast('Umur harus antara 0 dan 60 bulan.', false);
+  if (!(bb > 0 && bb < 40)) return toast('Berat badan tidak valid. Periksa kembali angka yang dimasukkan.', false);
+  if (!(tb > 20 && tb < 140)) return toast('Tinggi badan tidak valid. Periksa kembali angka yang dimasukkan.', false);
+  if (!SCRIPT_URL || SCRIPT_URL.indexOf('TEMPEL_URL') === 0) return toast('SCRIPT_URL belum diisi.', false);
 
   const sBB = statusBBU(jk, umur, bb), sTB = statusTBU(jk, umur, tb);
   const data = {
@@ -501,9 +852,13 @@ async function simpan() {
     ortu: $('ortu').value.trim(), umurBulan: umur, bb: bb, tb: tb,
     statusBB: sBB.t, statusTB: sTB.t
   };
+  if (KIRIM_FOTO && foto.data) data.fotoBase64 = foto.data;
 
   const btn = $('btnSimpan');
-  btn.disabled = true; btn.textContent = '⏳ Menyimpan…';
+  const semula = btn.innerHTML;
+  btn.disabled = true;
+  btn.innerHTML = '<i data-lucide="loader-circle" class="spin"></i>Menyimpan…';
+  refreshIcons();
   try {
     const res = await fetch(SCRIPT_URL, {
       method: 'POST',
@@ -521,15 +876,17 @@ async function simpan() {
     if (j.masterDitambah) {
       state.balita.push({ id: 'tmp' + Date.now(), nik: nik, nama: nama, jk: jk, tglLahir: tglLahir, ortu: data.ortu });
     }
-    toast('✅ Data ' + nama + ' tersimpan' + (j.masterDitambah ? ' & didaftarkan ke Master' : ''));
+    toast('Data ' + nama + ' tersimpan' + (j.masterDitambah ? ' dan didaftarkan ke Master.' : '.'));
     $('bb').value = ''; $('tb').value = '';
+    hapusFoto();
     kosongkanBiodata(); hitung();
     window.scrollTo({ top: 0, behavior: 'smooth' });
-    setSync('✅ Tersimpan. ' + state.balita.length + ' balita terdaftar, ' + state.penimbangan.length + ' data penimbangan.', 'ok');
+    setSync('Tersimpan. ' + state.balita.length + ' balita terdaftar, ' + state.penimbangan.length + ' data penimbangan.', 'ok');
   } catch (err) {
-    toast('Gagal: ' + err.message, false);
+    toast('Gagal menyimpan: ' + err.message, false);
   } finally {
-    btn.disabled = false; btn.textContent = '💾 SIMPAN DATA';
+    btn.disabled = false; btn.innerHTML = semula;
+    refreshIcons();
   }
 }
 
@@ -547,28 +904,28 @@ function dataTerfilter() {
 
 function badge(txt) {
   const w = WARNA[WARNA_STATUS[txt] || 'hijau'];
-  return `<span class="badge inline-block px-2 py-1 rounded-lg font-bold ${w.badge}">${esc(txt)}</span>`;
+  return `<span class="badge ${w.cls}">${esc(txt)}</span>`;
 }
 
 function renderRekap() {
   const rows = dataTerfilter();
   const body = $('rekapBody');
   if (!rows.length) {
-    body.innerHTML = '<tr><td colspan="11" class="p-6 text-center text-slate-500 border">Belum ada data untuk periode ini.</td></tr>';
+    body.innerHTML = '<tr><td colspan="11" class="empty">Belum ada data penimbangan pada periode ini.</td></tr>';
   } else {
     body.innerHTML = rows.map((r, i) => `
-      <tr class="${i % 2 ? 'bg-slate-50' : ''}">
-        <td class="p-2 border text-center">${i + 1}</td>
-        <td class="p-2 border text-center whitespace-nowrap">${fmtTgl(r.tanggal)}</td>
-        <td class="p-2 border font-semibold">${esc(r.nama)}</td>
-        <td class="p-2 border text-center">${r.jk === 'Laki-laki' ? 'L' : r.jk === 'Perempuan' ? 'P' : ''}</td>
-        <td class="p-2 border text-center whitespace-nowrap">${fmtTgl(r.tglLahir)}</td>
-        <td class="p-2 border">${esc(r.ortu)}</td>
-        <td class="p-2 border text-center">${esc(r.umur)}</td>
-        <td class="p-2 border text-center">${esc(r.bb)}</td>
-        <td class="p-2 border text-center">${esc(r.tb)}</td>
-        <td class="p-2 border text-center">${badge(r.statusBB)}</td>
-        <td class="p-2 border text-center">${badge(r.statusTB)}</td>
+      <tr>
+        <td class="n">${i + 1}</td>
+        <td class="n">${fmtTgl(r.tanggal)}</td>
+        <td class="nm">${esc(r.nama)}</td>
+        <td class="c">${r.jk === 'Laki-laki' ? 'L' : r.jk === 'Perempuan' ? 'P' : ''}</td>
+        <td class="n">${fmtTgl(r.tglLahir)}</td>
+        <td>${esc(r.ortu)}</td>
+        <td class="n">${esc(r.umur)}</td>
+        <td class="n">${esc(r.bb)}</td>
+        <td class="n">${esc(r.tb)}</td>
+        <td class="c">${badge(r.statusBB)}</td>
+        <td class="c">${badge(r.statusTB)}</td>
       </tr>`).join('');
   }
   // Ringkasan
@@ -576,8 +933,8 @@ function renderRekap() {
   const stunting = rows.filter(r => /Pendek/.test(r.statusTB)).length;
   const unik = new Set(rows.map(r => r.nik || (r.nama + r.tglLahir))).size;
   $('ringkasan').innerHTML = [
-    ['Total Penimbangan', rows.length], ['Balita Unik', unik], ['BB Bermasalah', bbMasalah], ['Pendek/Sangat Pendek', stunting]
-  ].map(([l, v]) => `<div class="rounded-xl border-2 border-slate-200 p-2"><div class="text-xs font-bold text-slate-600">${l}</div><div class="text-2xl font-extrabold">${v}</div></div>`).join('');
+    ['Total penimbangan', rows.length], ['Balita unik', unik], ['BB bermasalah', bbMasalah], ['Pendek / sangat pendek', stunting]
+  ].map(([l, v]) => `<div class="stat"><div class="sl">${l}</div><div class="sv">${v}</div></div>`).join('');
 }
 
 function cetak() {
@@ -599,7 +956,7 @@ function cetak() {
    INIT
    ============================================================ */
 document.addEventListener('DOMContentLoaded', () => {
-  buildPinPad(); renderDots();
+  buildPin();
   $('tglKunjungan').value = todayStr();
   $('fBulan').value = todayStr().slice(0, 7);
 
@@ -614,15 +971,18 @@ document.addEventListener('DOMContentLoaded', () => {
     $(id).addEventListener('input', hitung);
     $(id).addEventListener('change', hitung);
   });
+  $('foto').addEventListener('change', pilihFoto);
+  $('btnHapusFoto').addEventListener('click', hapusFoto);
   $('btnSimpan').addEventListener('click', simpan);
   $('fBulan').addEventListener('change', renderRekap);
   $('btnRefresh').addEventListener('click', muatData);
   $('btnCetak').addEventListener('click', cetak);
 
   setTab('input'); setMode('lama');
+  refreshIcons();
 
   if (sudahLogin()) masuk();
-  else { $('pinScreen').classList.remove('hidden'); $('pinScreen').classList.add('flex'); }
+  else tampilPin();
 });
 </script>
 </body>
